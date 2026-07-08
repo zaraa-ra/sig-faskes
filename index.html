@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIG Fasilitas Kesehatan — Institut Teknologi PLN</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ── DESIGN TOKENS ─────────────────────────────────────────── */
+:root {
+  --navy-900:  #0B1B34;
+  --navy-800:  #12294D;
+  --navy-700:  #1D3A66;
+  --navy-500:  #2B4A7E;
+  --navy-300:  #93AAD1;
+  --navy-100:  #E4E9F5;
+  --navy-50:   #F5F7FB;
+
+  --warm-900:  #101828;
+  --warm-700:  #3A3F4C;
+  --warm-500:  #6B7280;
+  --warm-200:  #E4DFD2;
+  --warm-100:  #F4F0E8;
+  --warm-50:   #FAF8F4;
+
+  --accent:    #A9824C;
+  --accent-lt: #F3E9D8;
+  --danger:    #DC2626;
+  --success:   #16A34A;
+  --warning:   #A9824C;
+  --purple:    #6D40C4;
+
+  --sidebar-w: 360px; /* Sedikit diperlebar agar tidak terlalu sempit */
+  --header-h:  60px;
+  --font-sans:    'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Manrope', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono:    'IBM Plex Mono', 'Cascadia Code', 'Consolas', monospace;
+  --radius:    10px;
+  --shadow-sm: 0 1px 2px rgba(11,27,52,.06), 0 1px 3px rgba(11,27,52,.04);
+  --shadow-md: 0 2px 8px rgba(11,27,52,.08), 0 1px 3px rgba(11,27,52,.05);
+  --shadow-lg: 0 10px 28px rgba(11,27,52,.14);
+  --trans:     0.16s cubic-bezier(.4,0,.2,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--warm-50);
+  color: var(--warm-700);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── HEADER ────────────────────────────────────────────────── */
+.header {
+  height: var(--header-h);
+  background: linear-gradient(180deg, var(--navy-800), var(--navy-900));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, var(--shadow-md);
+  z-index: 1000;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.header-logo {
+  width: 36px; height: 36px;
+  background: var(--navy-500);
+  border-radius: 9px;
+  display: grid; place-items: center;
+  font-size: 17px;
+  box-shadow: 0 2px 6px rgba(43,74,126,0.35);
+}
+.header-title { flex: 1 }
+.header-title h1 {
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 800;
+  color: #fff; line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.header-title p {
+  font-size: 11px; color: var(--navy-100);
+  font-weight: 500; opacity: 0.75;
+}
+.header-pills { display: flex; gap: 6px; }
+.pill {
+  padding: 5px 12px; border-radius: 7px;
+  font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,.06); color: var(--navy-100);
+  cursor: pointer; transition: var(--trans); border: 1px solid rgba(255,255,255,.09);
+  user-select: none;
+}
+.pill:hover { background: rgba(255,255,255,.13); color: #fff; }
+.pill.active { background: var(--navy-500); border-color: var(--navy-500); color: #fff; box-shadow: var(--shadow-sm); }
+.header-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.09);
+  color: #fff; cursor: pointer; display: grid; place-items: center;
+  font-size: 17px; transition: var(--trans);
+}
+.header-btn:hover { background: rgba(255,255,255,.18); }
+
+/* ── MAIN LAYOUT ───────────────────────────────────────────── */
+.main {
+  flex: 1; display: flex; overflow: hidden; position: relative;
+}
+
+/* ── SIDEBAR ───────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: #ffffff;
+  border-right: 1px solid var(--warm-200);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  transition: transform var(--trans);
+  z-index: 900;
+  box-shadow: var(--shadow-sm);
+}
+.sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); }
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--warm-200);
+  background: #fff;
+  flex-shrink: 0;
+}
+.stab {
+  flex: 1; padding: 12px 8px; font-size: 12px; font-weight: 600;
+  text-align: center; cursor: pointer; transition: var(--trans);
+  border-bottom: 2px solid transparent; color: var(--warm-500);
+  user-select: none;
+}
+.stab:hover { color: var(--navy-700); background: var(--navy-50); }
+.stab.active {
+  color: var(--navy-700); border-bottom-color: var(--navy-500);
+  background: var(--navy-50);
+}
+
+.sidebar-body { flex: 1; overflow-y: auto; padding: 16px; }
+
+/* Custom Scrollbar Modern */
+.sidebar-body::-webkit-scrollbar { width: 6px; }
+.sidebar-body::-webkit-scrollbar-track { background: transparent; }
+.sidebar-body::-webkit-scrollbar-thumb { background: var(--warm-200); border-radius: 10px; }
+.sidebar-body::-webkit-scrollbar-thumb:hover { background: var(--warm-500); }
+
+/* ── SEARCH PANEL ──────────────────────────────────────────── */
+.search-box {
+  position: relative; margin-bottom: 16px;
+}
+.search-box input {
+  width: 100%; padding: 10px 36px 10px 14px;
+  border: 1.5px solid var(--warm-200); border-radius: var(--radius);
+  font-size: 13px; font-family: var(--font-sans);
+  background: var(--warm-50); color: var(--warm-900);
+  transition: var(--trans); outline: none;
+}
+.search-box input:focus {
+  border-color: var(--navy-500); background: #fff;
+  box-shadow: 0 0 0 4px rgba(26,158,168,.1);
+}
+.search-box .search-icon {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--warm-500); font-size: 14px; pointer-events: none;
+}
+
+.filter-row {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.filter-chip {
+  padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: var(--trans); border: 1.5px solid;
+  user-select: none;
+}
+.filter-chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+
+.lbs-card {
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+  border-radius: var(--radius); padding: 16px; margin-bottom: 16px; color: #fff;
+  box-shadow: var(--shadow-md);
+}
+.lbs-card h4 { font-size: 12px; font-weight: 700; opacity: .9; margin-bottom: 10px; letter-spacing: 0.5px; }
+.lbs-row { display: flex; gap: 8px; align-items: center; }
+.lbs-row input {
+  flex: 1; padding: 8px 12px; border-radius: 8px; border: none;
+  font-size: 12px; font-family: var(--font-sans); outline: none;
+  background: rgba(255,255,255,.15); color: #fff; transition: var(--trans);
+}
+.lbs-row input:focus { background: rgba(255,255,255,.25); }
+.lbs-row input::placeholder { color: rgba(255,255,255,.6); }
+.lbs-row select {
+  padding: 8px 10px; border-radius: 8px; border: none;
+  font-size: 12px; font-family: var(--font-sans); outline: none;
+  background: rgba(255,255,255,.15); color: #fff; cursor: pointer; transition: var(--trans);
+}
+.lbs-row select:focus { background: rgba(255,255,255,.25); }
+.lbs-row select option { background: var(--navy-800); color: #fff; }
+.btn-lbs {
+  padding: 8px 16px; background: var(--accent); border: none;
+  border-radius: 8px; color: #fff; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: var(--trans); white-space: nowrap; box-shadow: var(--shadow-sm);
+}
+.btn-lbs:hover { background: #9c5119; }
+.btn-locate {
+  padding: 8px 12px; background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.3); border-radius: 8px;
+  color: #fff; font-size: 13px; cursor: pointer; transition: var(--trans);
+}
+.btn-locate:hover { background: rgba(255,255,255,.28); }
+
+/* ── HASIL LIST ────────────────────────────────────────────── */
+.hasil-count {
+  font-size: 12px; color: var(--warm-500); margin-bottom: 10px; font-weight: 600;
+}
+.fasilitas-item {
+  background: #fff; border-radius: var(--radius);
+  border: 1px solid var(--warm-200);
+  padding: 12px 14px; margin-bottom: 10px;
+  cursor: pointer; transition: var(--trans);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.fasilitas-item:hover {
+  border-color: var(--navy-300);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.fi-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.fi-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+}
+.fi-name { font-size: 14px; font-weight: 600; color: var(--warm-900); line-height: 1.3; flex: 1; }
+.fi-badge {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+  flex-shrink: 0;
+}
+.fi-meta { font-size: 11px; color: var(--warm-500); display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 4px;}
+.fi-meta span { display: flex; align-items: center; gap: 4px; font-weight: 500;}
+.fi-dist {
+  font-size: 11px; font-weight: 600; color: var(--navy-800); font-family: var(--font-mono);
+  background: var(--navy-100); padding: 4px 8px; border-radius: 6px; margin-top: 8px;
+  display: inline-block;
+}
+
+/* ── STATISTIK TAB ─────────────────────────────────────────── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-card {
+  background: #fff; border-radius: var(--radius); padding: 14px;
+  border: 1px solid var(--warm-200); text-align: center; box-shadow: var(--shadow-sm);
+  transition: var(--trans);
+}
+.stat-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--navy-300); }
+.stat-num { font-size: 26px; font-weight: 800; color: var(--navy-800); line-height: 1; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 11.5px; color: var(--warm-500); margin-top: 6px; font-weight: 500; }
+.chart-wrap {
+  background: #fff; border-radius: var(--radius);
+  border: 1px solid var(--warm-200); padding: 14px; margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+  height: 230px;
+  display: flex;
+  flex-direction: column;
+}
+.chart-wrap canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: 100%;
+}
+.chart-title { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--warm-700); margin-bottom: 10px; flex-shrink: 0; }
+
+/* ── LEGENDA ───────────────────────────────────────────────── */
+.legend-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px;
+  margin-bottom: 6px; background: #fff;
+  border: 1px solid var(--warm-200);
+  font-size: 13px; font-weight: 500; color: var(--warm-700);
+}
+.legend-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.legend-count {
+  margin-left: auto; font-size: 11px; font-weight: 700;
+  background: var(--warm-100); padding: 3px 8px; border-radius: 20px;
+  color: var(--warm-700);
+}
+
+.layer-toggle {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; background: #fff; border-radius: 8px;
+  border: 1px solid var(--warm-200); margin-bottom: 8px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--warm-700);
+  transition: var(--trans); user-select: none;
+}
+.layer-toggle:hover { border-color: var(--navy-300); background: var(--navy-50); }
+.layer-toggle input[type=checkbox] { accent-color: var(--navy-500); width: 16px; height: 16px; cursor: pointer;}
+.sec-label {
+  font-size: 11px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--warm-500); margin: 18px 0 8px;
+}
+
+/* ── MAP AREA ──────────────────────────────────────────────── */
+.map-wrap { flex: 1; position: relative; }
+#map { width: 100%; height: 100%; z-index: 1; } /* fix z-index overlay issue */
+
+/* ── MAP CONTROLS ──────────────────────────────────────────── */
+.map-controls {
+  position: absolute; top: 16px; right: 16px;
+  display: flex; flex-direction: column; gap: 8px; z-index: 800;
+}
+.map-ctrl-btn {
+  width: 40px; height: 40px; background: #fff;
+  border: 1px solid var(--warm-200); border-radius: 10px;
+  display: grid; place-items: center; cursor: pointer;
+  font-size: 18px; box-shadow: var(--shadow-sm);
+  transition: var(--trans); user-select: none; color: var(--warm-700);
+}
+.map-ctrl-btn:hover { background: var(--navy-50); border-color: var(--navy-300); color: var(--navy-800); }
+.map-ctrl-btn.active { background: var(--navy-500); color: #fff; border-color: var(--navy-700); }
+
+/* ── INFO POPUP CUSTOM ─────────────────────────────────────── */
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: 0 !important; overflow: hidden;
+}
+.leaflet-popup-content { margin: 0 !important; width: 280px !important; }
+.popup-head {
+  padding: 14px 16px 12px;
+  font-family: var(--font-sans);
+}
+.popup-head h3 { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px; line-height: 1.3;}
+.popup-head p { font-size: 12px; color: rgba(255,255,255,.9); font-weight: 500;}
+.popup-body { padding: 12px 16px 16px; background: #fff; }
+.popup-row {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 12px; margin-bottom: 8px; color: var(--warm-700); line-height: 1.4;
+}
+.popup-row .icon { width: 16px; flex-shrink: 0; color: var(--navy-500); margin-top: 2px; }
+.popup-tag {
+  display: inline-block; margin-top: 8px; margin-right: 6px;
+  padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 700;
+  background: var(--navy-50); color: var(--navy-800); border: 1px solid var(--navy-100);
+}
+.popup-akreditasi {
+  display: inline-block; margin-top: 8px;
+  padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 700;
+  background: var(--accent-lt); color: var(--accent);
+}
+
+/* ── TOAST / NOTIF ─────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translate(-50%, 8px);
+  background: var(--warm-900);
+  color: #fff; padding: 11px 22px;
+  border-radius: 10px; font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow-lg); z-index: 9999;
+  opacity: 0; transition: all 0.22s cubic-bezier(.4,0,.2,1); pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── RADIUS CIRCLE INFO ────────────────────────────────────── */
+.radius-info {
+  position: absolute; bottom: 20px; left: calc(var(--sidebar-w) + 20px);
+  background: #fff; border-radius: var(--radius);
+  border: 2px solid var(--navy-500); padding: 10px 16px;
+  font-size: 13px; color: var(--navy-800); font-weight: 700;
+  box-shadow: var(--shadow-md); z-index: 800;
+  display: none; animation: popIn 0.3s ease-out;
+}
+@keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+/* ── LOADER ────────────────────────────────────────────────── */
+.loader {
+  position: fixed; inset: 0; background: var(--navy-900);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 9999; transition: opacity .5s ease;
+}
+.loader-icon { font-size: 48px; margin-bottom: 18px; animation: pulse 1.8s ease-in-out infinite; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));}
+.loader h2 { color: #fff; font-size: 18px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em;}
+.loader p { color: var(--navy-300); font-size: 13px; font-weight: 500;}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+
+/* ── RESPONSIVE ────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 100vw; }
+  .sidebar {
+    position: absolute; top: 0; bottom: 0; left: 0;
+    box-shadow: var(--shadow-lg); border-right: none;
+  }
+  .header-pills { display: none; }
+  .radius-info { left: 16px; bottom: 80px; }
+}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="loader-icon">🗺️</div>
+  <h2>SIG Fasilitas Kesehatan</h2>
+  <p>Memuat data & peta interaktif…</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<header class="header">
+  <div class="header-logo">🏥</div>
+  <div class="header-title">
+    <h1>SIG Fasilitas Kesehatan</h1>
+    <p>Institut Teknologi PLN — Sistem Informasi Geografis Berbasis Web</p>
+  </div>
+  <div class="header-pills">
+    <div class="pill active" onclick="setBasemap('osm',this)">OSM</div>
+    <div class="pill" onclick="setBasemap('carto',this)">Carto</div>
+    <div class="pill" onclick="setBasemap('dark',this)">Dark</div>
+  </div>
+  <button class="header-btn" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+</header>
+
+<div class="main">
+
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-tabs">
+      <div class="stab active" onclick="openTab('cari',this)">🔍 Cari</div>
+      <div class="stab" onclick="openTab('layer',this)">🗂️ Layer</div>
+      <div class="stab" onclick="openTab('stat',this)">📊 Statistik</div>
+      <div class="stab" onclick="openTab('info',this)">ℹ️ Info</div>
+    </div>
+
+    <div class="sidebar-body" id="tab-cari">
+      <div class="lbs-card">
+        <h4>📍 LOCATION BASED SERVICE</h4>
+        <div class="lbs-row" style="margin-bottom:10px">
+          <input type="number" id="inRadius" value="5" min="0.5" max="50" step="0.5" placeholder="Radius (km)"/>
+          <select id="inJenis">
+            <option value="">Semua Jenis</option>
+            <option value="Rumah Sakit">Rumah Sakit</option>
+            <option value="Puskesmas">Puskesmas</option>
+            <option value="Klinik">Klinik</option>
+            <option value="Apotek">Apotek</option>
+            <option value="Praktik Dokter">Praktik Dokter</option>
+          </select>
+        </div>
+        <div class="lbs-row">
+          <button class="btn-locate" onclick="detectLocation()" title="Deteksi lokasi saya">📡</button>
+          <button class="btn-lbs" onclick="runLBS()">Cari Terdekat</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Cari nama fasilitas…" oninput="filterList()"/>
+        <span class="search-icon">🔍</span>
+      </div>
+
+      <div class="filter-row" id="filterChips"></div>
+
+      <div class="hasil-count" id="hasilCount">Menampilkan semua fasilitas</div>
+      <div id="fasilitasList"></div>
+    </div>
+
+    <div class="sidebar-body" id="tab-layer" style="display:none">
+      <div class="sec-label">Jenis Fasilitas</div>
+      <div id="layerToggles"></div>
+
+      <div class="sec-label" style="margin-top:24px">Mode Tampilan Peta</div>
+      <label class="layer-toggle">
+        <input type="checkbox" id="chkCluster" onchange="toggleCluster()" checked/>
+        Marker Clustering
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="chkHeat" onchange="toggleHeat()"/>
+        Heatmap Kepadatan
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="chkGrid" onchange="toggleGrid()"/>
+        Grid Koordinat
+      </label>
+
+      <div class="sec-label" style="margin-top:24px">Legenda</div>
+      <div id="legendItems"></div>
+    </div>
+
+    <div class="sidebar-body" id="tab-stat" style="display:none">
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="chart-wrap">
+        <div class="chart-title">Distribusi per Jenis</div>
+        <canvas id="chartBar" height="160"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Jam Operasional</div>
+        <canvas id="chartJam" height="150"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Akreditasi RS</div>
+        <canvas id="chartAkreditasi" height="150"></canvas>
+      </div>
+    </div>
+
+    <div class="sidebar-body" id="tab-info" style="display:none">
+      <div style="background:var(--navy-50);border-radius:var(--radius);padding:16px;margin-bottom:16px;border:1px solid var(--navy-300); box-shadow:var(--shadow-sm)">
+        <div style="font-size:14px;font-weight:800;color:var(--navy-900);margin-bottom:8px">🗺️ Tentang Sistem</div>
+        <div style="font-size:13px;color:var(--warm-700);line-height:1.6">
+          Sistem Informasi Geografis Fasilitas Kesehatan berbasis web yang menampilkan sebaran spasial fasilitas kesehatan secara interaktif menggunakan teknologi WebGIS.
+        </div>
+      </div>
+      <div class="sec-label">Anggota Tim</div>
+      <div style="background:#fff;border-radius:var(--radius);border:1px solid var(--warm-200);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow-sm)">
+        <div id="teamList"></div>
+      </div>
+      <div class="sec-label">Tech Stack</div>
+      <div id="techStack"></div>
+      <div class="sec-label" style="margin-top:16px">Sumber Data</div>
+      <div id="dataSources"></div>
+      <div style="margin-top:20px;font-size:11px;color:var(--warm-500);text-align:center;line-height:1.5">
+        Project Sistem Informasi Geografis · Program Studi Sistem Informasi<br>
+        <strong>Institut Teknologi PLN · 2026</strong>
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+
+    <div class="map-controls">
+      <div class="map-ctrl-btn" onclick="map.zoomIn()" title="Zoom In">+</div>
+      <div class="map-ctrl-btn" onclick="map.zoomOut()" title="Zoom Out">−</div>
+      <div class="map-ctrl-btn" onclick="fitAll()" title="Fit Semua">⊙</div>
+      <div class="map-ctrl-btn" id="btnLocate" onclick="detectLocation()" title="Lokasi Saya">📡</div>
+      <div class="map-ctrl-btn" onclick="screenshot()" title="Screenshot Info">📋</div>
+    </div>
+
+    <div class="radius-info" id="radiusInfo"></div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  DATA FASILITAS KESEHATAN
+// ══════════════════════════════════════════════════════════════
+
+const DATA = [
+  // ── RUMAH SAKIT ──
+  {id:1,  nama:"RS Pelni Jakarta", jenis:"Rumah Sakit", lat:-6.1694, lon:106.7890, alamat:"Jl. Aipda K.S. Tubun No.92-94, Petamburan", telepon:"021-5306901", jam:"24 Jam", layanan:"IGD, Rawat Inap, Bedah, ICU", tt:350, akreditasi:"Paripurna"},
+  {id:2,  nama:"RS Siloam Semanggi", jenis:"Rumah Sakit", lat:-6.2252, lon:106.8228, alamat:"Jl. Garnisun Dalam No.2-3, Semanggi", telepon:"021-29966000", jam:"24 Jam", layanan:"IGD, Jantung, Onkologi, ICU", tt:400, akreditasi:"Paripurna"},
+  {id:3,  nama:"RSUD Tarakan Jakarta", jenis:"Rumah Sakit", lat:-6.1492, lon:106.8271, alamat:"Jl. Kyai Caringin No.7, Gambir", telepon:"021-3847351", jam:"24 Jam", layanan:"IGD, Rawat Inap, Spesialis, Bedah", tt:290, akreditasi:"Utama"},
+  {id:4,  nama:"RS Medistra", jenis:"Rumah Sakit", lat:-6.2201, lon:106.8205, alamat:"Jl. Jend. Gatot Subroto Kav.59, Kuningan", telepon:"021-5210600", jam:"24 Jam", layanan:"IGD, Kardiologi, Neurologi, ICU", tt:220, akreditasi:"Paripurna"},
+  {id:5,  nama:"RS Bunda Jakarta", jenis:"Rumah Sakit", lat:-6.1889, lon:106.8432, alamat:"Jl. Teuku Cik Ditiro No.28, Menteng", telepon:"021-3143450", jam:"24 Jam", layanan:"Kebidanan, Anak, Kandungan, IGD", tt:180, akreditasi:"Utama"},
+  {id:6,  nama:"RS Persahabatan", jenis:"Rumah Sakit", lat:-6.1910, lon:106.9005, alamat:"Jl. Persahabatan Raya No.1, Rawamangun", telepon:"021-4891708", jam:"24 Jam", layanan:"Paru, IGD, Rawat Inap, Bedah", tt:510, akreditasi:"Paripurna"},
+  {id:7,  nama:"RS Cipto Mangunkusumo", jenis:"Rumah Sakit", lat:-6.1930, lon:106.8455, alamat:"Jl. Diponegoro No.71, Kenari", telepon:"021-3910600", jam:"24 Jam", layanan:"Semua Spesialisasi, Rujukan Nasional", tt:950, akreditasi:"Paripurna"},
+  {id:8,  nama:"RS Carolus", jenis:"Rumah Sakit", lat:-6.1841, lon:106.8430, alamat:"Jl. Salemba Raya No.41, Senen", telepon:"021-2305100", jam:"24 Jam", layanan:"IGD, Rawat Inap, Bedah, ICU", tt:280, akreditasi:"Utama"},
+  {id:9,  nama:"RS Premier Jatinegara", jenis:"Rumah Sakit", lat:-6.2155, lon:106.8721, alamat:"Jl. Raya Jatinegara Barat No.126", telepon:"021-2800600", jam:"24 Jam", layanan:"IGD, Rawat Inap, Spesialis, ICU", tt:350, akreditasi:"Paripurna"},
+  {id:10, nama:"RS Hermina Jatinegara", jenis:"Rumah Sakit", lat:-6.2253, lon:106.8698, alamat:"Jl. Raya Jatinegara Barat No.126", telepon:"021-8196181", jam:"24 Jam", layanan:"Kebidanan, Anak, Bedah, IGD", tt:210, akreditasi:"Utama"},
+  {id:11, nama:"RS Pondok Indah", jenis:"Rumah Sakit", lat:-6.2828, lon:106.7820, alamat:"Jl. Metro Duta Kav. UE, Pondok Indah", telepon:"021-7657525", jam:"24 Jam", layanan:"IGD, VIP, Spesialis Terpadu", tt:300, akreditasi:"Paripurna"},
+  {id:12, nama:"RS Fatmawati", jenis:"Rumah Sakit", lat:-6.2945, lon:106.7972, alamat:"Jl. RS Fatmawati Raya No.4, Cilandak", telepon:"021-7660552", jam:"24 Jam", layanan:"Ortopedi, Bedah, IGD, Rawat Inap", tt:600, akreditasi:"Paripurna"},
+  {id:13, nama:"RS YARSI", jenis:"Rumah Sakit", lat:-6.1732, lon:106.8695, alamat:"Jl. Letjen Suprapto Kav.13, Cempaka Putih", telepon:"021-42878888", jam:"24 Jam", layanan:"IGD, Jantung, Rawat Inap, ICU", tt:250, akreditasi:"Paripurna"},
+  {id:14, nama:"RS YPK Mandiri", jenis:"Rumah Sakit", lat:-6.1925, lon:106.8340, alamat:"Jl. Gereja Theresia No.22, Menteng", telepon:"021-3909725", jam:"24 Jam", layanan:"Ibu & Anak, Kandungan, Bedah", tt:100, akreditasi:"Utama"},
+  {id:15, nama:"RS Harapan Kita", jenis:"Rumah Sakit", lat:-6.1912, lon:106.7978, alamat:"Jl. Letjen S. Parman Kav.87, Slipi", telepon:"021-5668284", jam:"24 Jam", layanan:"Jantung, Pembuluh Darah, Rujukan", tt:450, akreditasi:"Paripurna"},
+  {id:16, nama:"RS Dharmais", jenis:"Rumah Sakit", lat:-6.1922, lon:106.7981, alamat:"Jl. Letjen S. Parman Kav.84-86, Slipi", telepon:"021-5689090", jam:"24 Jam", layanan:"Kanker, Onkologi, Radioterapi", tt:400, akreditasi:"Paripurna"},
+  {id:17, nama:"RS Royal Taruma", jenis:"Rumah Sakit", lat:-6.1668, lon:106.7865, alamat:"Jl. Daan Mogot No.34, Grogol", telepon:"021-56958338", jam:"24 Jam", layanan:"IGD, Bedah, Penyakit Dalam", tt:230, akreditasi:"Utama"},
+  {id:18, nama:"RS Graha Kedoya", jenis:"Rumah Sakit", lat:-6.1838, lon:106.7601, alamat:"Jl. Panjang Arteri No.26, Kebon Jeruk", telepon:"021-29921000", jam:"24 Jam", layanan:"IGD, Rawat Inap, Mata, THT", tt:180, akreditasi:"Paripurna"},
+  {id:19, nama:"RSUD Cengkareng", jenis:"Rumah Sakit", lat:-6.1432, lon:106.7335, alamat:"Jl. Kamal Raya Bumi Cengkareng Indah", telepon:"021-54376882", jam:"24 Jam", layanan:"IGD, Bedah, Anak, Penyakit Dalam", tt:320, akreditasi:"Utama"},
+  {id:20, nama:"RS Pantai Indah Kapuk", jenis:"Rumah Sakit", lat:-6.1155, lon:106.7450, alamat:"Jl. Pantai Indah Utara 3, PIK", telepon:"021-5880911", jam:"24 Jam", layanan:"Gastroenterologi, Bedah, IGD", tt:270, akreditasi:"Paripurna"},
+  {id:21, nama:"RS Mitra Keluarga Kalideres", jenis:"Rumah Sakit", lat:-6.1440, lon:106.7025, alamat:"Jl. Peta Selatan No.1, Kalideres", telepon:"021-22523700", jam:"24 Jam", layanan:"IGD, Saraf, Bedah, ICU", tt:200, akreditasi:"Utama"},
+  {id:22, nama:"RS Islam Jakarta Cempaka Putih", jenis:"Rumah Sakit", lat:-6.1725, lon:106.8710, alamat:"Jl. Cempaka Putih Tengah I/1", telepon:"021-4250451", jam:"24 Jam", layanan:"IGD, Bedah, Hemodialisa", tt:310, akreditasi:"Paripurna"},
+  {id:23, nama:"RS Gading Pluit", jenis:"Rumah Sakit", lat:-6.1610, lon:106.9110, alamat:"Jl. Boulevard Timur, Kelapa Gading", telepon:"021-4521001", jam:"24 Jam", layanan:"Onkologi, Bedah Saraf, Jantung", tt:240, akreditasi:"Utama"},
+  {id:24, nama:"RS Mitra Keluarga Kelapa Gading", jenis:"Rumah Sakit", lat:-6.1522, lon:106.8965, alamat:"Jl. Bukit Gading Raya Kav. 2", telepon:"021-45852700", jam:"24 Jam", layanan:"IGD, Bedah, Ortopedi, THT", tt:220, akreditasi:"Paripurna"},
+  {id:25, nama:"RSUD Koja", jenis:"Rumah Sakit", lat:-6.1170, lon:106.9135, alamat:"Jl. Deli No.4, Tanjung Priok", telepon:"021-43938478", jam:"24 Jam", layanan:"IGD, Paru, Kandungan, Bedah", tt:340, akreditasi:"Utama"},
+  {id:26, nama:"RS Hermina Podomoro", jenis:"Rumah Sakit", lat:-6.1360, lon:106.8665, alamat:"Jl. Danau Agung 2 Blok E3, Sunter", telepon:"021-6404910", jam:"24 Jam", layanan:"Ibu & Anak, Bedah, Umum", tt:150, akreditasi:"Utama"},
+  {id:27, nama:"RS Satya Negara", jenis:"Rumah Sakit", lat:-6.1365, lon:106.8610, alamat:"Jl. Agung Utara 24 No.1, Sunter", telepon:"021-65390808", jam:"24 Jam", layanan:"Bedah Saraf, Ortopedi, IGD", tt:180, akreditasi:"Utama"},
+  {id:28, nama:"RS Mayapada Lebak Bulus", jenis:"Rumah Sakit", lat:-6.2952, lon:106.7845, alamat:"Jl. Lebak Bulus I Kav.29", telepon:"021-29217777", jam:"24 Jam", layanan:"Saraf, Jantung, Tumor, VIP", tt:260, akreditasi:"Paripurna"},
+  {id:29, nama:"RS Siloam Kebon Jeruk", jenis:"Rumah Sakit", lat:-6.1920, lon:106.7622, alamat:"Jl. Perjuangan Blok 8, Kebon Jeruk", telepon:"021-25677888", jam:"24 Jam", layanan:"Urologi, Bedah, IGD", tt:280, akreditasi:"Paripurna"},
+  {id:30, nama:"RS MMC Kuningan", jenis:"Rumah Sakit", lat:-6.2208, lon:106.8322, alamat:"Jl. HR Rasuna Said Kav.C-21", telepon:"021-5225201", jam:"24 Jam", layanan:"Spesialis, Bedah Kosmetik, VIP", tt:200, akreditasi:"Paripurna"},
+  {id:31, nama:"RS Polri Kramat Jati", jenis:"Rumah Sakit", lat:-6.2730, lon:106.8685, alamat:"Jl. RS. Polri, Kramat Jati", telepon:"021-8093288", jam:"24 Jam", layanan:"IGD, Bedah Forensik, Traumatologi", tt:450, akreditasi:"Paripurna"},
+  {id:32, nama:"RS Budi Kemuliaan", jenis:"Rumah Sakit", lat:-6.1802, lon:106.8188, alamat:"Jl. Budi Kemuliaan No.25, Gambir", telepon:"021-3842828", jam:"24 Jam", layanan:"Ibu & Anak, Kebidanan", tt:120, akreditasi:"Utama"},
+  {id:33, nama:"RS Husada", jenis:"Rumah Sakit", lat:-6.1455, lon:106.8278, alamat:"Jl. Raya Mangga Besar No.137", telepon:"021-6260108", jam:"24 Jam", layanan:"Penyakit Dalam, Bedah, Diabetes", tt:220, akreditasi:"Utama"},
+  {id:34, nama:"RS Sukmul Sisma Medika", jenis:"Rumah Sakit", lat:-6.1185, lon:106.8922, alamat:"Jl. Tenggiri No.18, Tj Priok", telepon:"021-4301269", jam:"24 Jam", layanan:"Umum, Bedah, Anak", tt:100, akreditasi:"Madya"},
+  {id:35, nama:"RS Port Medical Center", jenis:"Rumah Sakit", lat:-6.1110, lon:106.8850, alamat:"Jl. Enggano No.10, Tj Priok", telepon:"021-43932590", jam:"24 Jam", layanan:"Umum, THT, Gigi, Bedah", tt:80, akreditasi:"Madya"},
+  {id:36, nama:"RS Tria Dipa", jenis:"Rumah Sakit", lat:-6.2490, lon:106.8455, alamat:"Jl. Raya Pasar Minggu No.3A", telepon:"021-7973550", jam:"24 Jam", layanan:"Bedah, Penyakit Dalam, IGD", tt:110, akreditasi:"Utama"},
+  {id:37, nama:"RS Aulia", jenis:"Rumah Sakit", lat:-6.3050, lon:106.8385, alamat:"Jl. Jeruk Raya No.15, Jagakarsa", telepon:"021-7270208", jam:"24 Jam", layanan:"Umum, Kandungan, Anak", tt:90, akreditasi:"Utama"},
+  {id:38, nama:"RSUD Pasar Minggu", jenis:"Rumah Sakit", lat:-6.2868, lon:106.8130, alamat:"Jl. TB Simatupang No.1", telepon:"021-29059999", jam:"24 Jam", layanan:"IGD, Kanker Terpadu, Bedah", tt:400, akreditasi:"Utama"},
+  {id:39, nama:"RS Jakarta", jenis:"Rumah Sakit", lat:-6.2162, lon:106.8165, alamat:"Jl. Jend. Sudirman Kav.49", telepon:"021-5732241", jam:"24 Jam", layanan:"Ortopedi, Bedah, Kandungan", tt:160, akreditasi:"Utama"},
+  {id:40, nama:"RS JMC (Jakarta Medical Center)", jenis:"Rumah Sakit", lat:-6.2620, lon:106.8285, alamat:"Jl. Buncit Raya No.15", telepon:"021-7980888", jam:"24 Jam", layanan:"Bedah, Penyakit Dalam, THT", tt:130, akreditasi:"Madya"},
+  {id:41, nama:"RS Duren Sawit", jenis:"Rumah Sakit", lat:-6.2235, lon:106.9150, alamat:"Jl. Duren Sawit Baru No.2", telepon:"021-8615555", jam:"24 Jam", layanan:"Psikiatri, Saraf, Jiwa Terpadu", tt:200, akreditasi:"Utama"},
+  {id:42, nama:"RS Prikasih", jenis:"Rumah Sakit", lat:-6.3115, lon:106.7942, alamat:"Jl. RS. Fatmawati No.74, Pondok Labu", telepon:"021-7506692", jam:"24 Jam", layanan:"Bedah, Anak, Kandungan", tt:150, akreditasi:"Utama"},
+  {id:43, nama:"RS Avisena", jenis:"Rumah Sakit", lat:-6.2395, lon:106.7580, alamat:"Jl. H. Rohimin No.142, Pesanggrahan", telepon:"021-7372251", jam:"24 Jam", layanan:"Umum, Gigi, Bersalin", tt:70, akreditasi:"Madya"},
+  {id:44, nama:"RS Pelabuhan Jakarta", jenis:"Rumah Sakit", lat:-6.1130, lon:106.9080, alamat:"Jl. Kramat Jaya, Koja", telepon:"021-4403026", jam:"24 Jam", layanan:"Mata, Bedah, Penyakit Dalam", tt:120, akreditasi:"Utama"},
+  {id:45, nama:"RS Khusus Mata JEC", jenis:"Rumah Sakit", lat:-6.1950, lon:106.8375, alamat:"Jl. Cik Ditiro No.46, Menteng", telepon:"021-29221000", jam:"08.00-20.00", layanan:"Lasik, Katarak, Retina", tt:40, akreditasi:"Paripurna"},
+
+  // ── TAMBAHAN RS (Fokus Jakarta Barat) ──
+  {id:201, nama:"RS Pondok Indah - Puri Indah (RSPI)", jenis:"Rumah Sakit", lat:-6.1876, lon:106.7355, alamat:"Jl. Puri Indah Raya Blok S-2, Kembangan", telepon:"021-25695200", jam:"24 Jam", layanan:"IGD, Bedah, VIP, ICU, Ortopedi", tt:150, akreditasi:"Paripurna"},
+  {id:202, nama:"Mandaya Royal Hospital Puri", jenis:"Rumah Sakit", lat:-6.1820, lon:106.7088, alamat:"Jl. Raden Saleh, Karang Tengah (Batas Jakbar)", telepon:"021-50928888", jam:"24 Jam", layanan:"Pusat Jantung, Kanker, Saraf Terpadu", tt:250, akreditasi:"Paripurna"},
+  {id:203, nama:"RS Hermina Daan Mogot", jenis:"Rumah Sakit", lat:-6.1558, lon:106.7042, alamat:"Jl. Kintamani Raya No.2, Kalideres", telepon:"021-5408989", jam:"24 Jam", layanan:"Ibu & Anak, IGD, ICU, Bedah", tt:120, akreditasi:"Utama"},
+  {id:204, nama:"RS Ukrida", jenis:"Rumah Sakit", lat:-6.1705, lon:106.7788, alamat:"Jl. Arjuna Utara No.6, Kebon Jeruk", telepon:"021-5684060", jam:"24 Jam", layanan:"Umum, IGD, Mata, Paru", tt:180, akreditasi:"Utama"},
+  {id:205, nama:"RS Sumber Waras", jenis:"Rumah Sakit", lat:-6.1670, lon:106.7995, alamat:"Jl. Kyai Tapa No.1, Grogol", telepon:"021-5682011", jam:"24 Jam", layanan:"Umum, Jantung, Anak, Bedah", tt:200, akreditasi:"Utama"},
+  {id:206, nama:"JEC Eye Hospitals and Clinics Kedoya", jenis:"Rumah Sakit", lat:-6.1855, lon:106.7625, alamat:"Jl. Arjuna Utara No.1, Kebon Jeruk", telepon:"021-29221000", jam:"08.00-20.00", layanan:"Spesialis Mata, Lasik, Retina", tt:50, akreditasi:"Paripurna"},
+  {id:207, nama:"RS Ciputra Hospital CitraGarden City", jenis:"Rumah Sakit", lat:-6.1265, lon:106.7020, alamat:"Jl. Boulevard CitraGarden City, Kalideres", telepon:"021-22557888", jam:"24 Jam", layanan:"IGD, Bedah Saraf, Ortopedi", tt:150, akreditasi:"Paripurna"},
+
+  // ── PUSKESMAS ──
+  {id:46, nama:"Puskesmas Gambir", jenis:"Puskesmas", lat:-6.1728, lon:106.8170, alamat:"Jl. Cideng Barat No.8, Gambir", telepon:"021-3843256", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Imunisasi", tt:10, akreditasi:"Madya"},
+  {id:47, nama:"Puskesmas Tanah Abang", jenis:"Puskesmas", lat:-6.1997, lon:106.8072, alamat:"Jl. Daksa III No.4, Tanah Abang", telepon:"021-5705410", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Gigi", tt:10, akreditasi:"Utama"},
+  {id:48, nama:"Puskesmas Menteng", jenis:"Puskesmas", lat:-6.1896, lon:106.8368, alamat:"Jl. Johar No.3, Menteng", telepon:"021-3148773", jam:"07.00-14.00", layanan:"Umum, Lansia, KIA, Gizi", tt:10, akreditasi:"Utama"},
+  {id:49, nama:"Puskesmas Kebayoran Baru", jenis:"Puskesmas", lat:-6.2440, lon:106.7980, alamat:"Jl. Hang Jebat III No.7, Kby. Baru", telepon:"021-7208570", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, Laboratorium", tt:15, akreditasi:"Madya"},
+  {id:50, nama:"Puskesmas Matraman", jenis:"Puskesmas", lat:-6.2105, lon:106.8600, alamat:"Jl. Matraman Raya No.95, Matraman", telepon:"021-8569321", jam:"07.00-14.00", layanan:"Umum, Jiwa, KIA, Imunisasi", tt:10, akreditasi:"Utama"},
+  {id:51, nama:"Puskesmas Penjaringan", jenis:"Puskesmas", lat:-6.1205, lon:106.8130, alamat:"Jl. Pluit Selatan Raya No.2, Penjaringan", telepon:"021-6615490", jam:"07.00-14.00", layanan:"Umum, KIA, HIV, TB", tt:10, akreditasi:"Madya"},
+  {id:52, nama:"Puskesmas Cempaka Putih", jenis:"Puskesmas", lat:-6.1750, lon:106.8670, alamat:"Jl. Cempaka Putih Barat No.1", telepon:"021-4248150", jam:"07.00-14.00", layanan:"Umum, Lansia, Gizi, KIA", tt:10, akreditasi:"Utama"},
+  {id:53, nama:"Puskesmas Pasar Rebo", jenis:"Puskesmas", lat:-6.3105, lon:106.8740, alamat:"Jl. Raya Bogor KM.22, Pasar Rebo", telepon:"021-8709324", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Gigi", tt:15, akreditasi:"Madya"},
+  {id:54, nama:"Puskesmas Setiabudi", jenis:"Puskesmas", lat:-6.2178, lon:106.8330, alamat:"Jl. Setiabudi Tengah No.1, Setiabudi", telepon:"021-5254302", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Lansia", tt:10, akreditasi:"Utama"},
+  {id:55, nama:"Puskesmas Jatinegara", jenis:"Puskesmas", lat:-6.2170, lon:106.8770, alamat:"Jl. Jatinegara Kaum No.22", telepon:"021-8197340", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Gizi", tt:15, akreditasi:"Utama"},
+  {id:56, nama:"Puskesmas Kramat Jati", jenis:"Puskesmas", lat:-6.2782, lon:106.8650, alamat:"Jl. Kramat Jati No.16", telepon:"021-8006745", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Imunisasi", tt:10, akreditasi:"Madya"},
+  {id:57, nama:"Puskesmas Palmerah", jenis:"Puskesmas", lat:-6.1955, lon:106.7902, alamat:"Jl. Palmerah Barat No.120", telepon:"021-5301234", jam:"07.00-14.00", layanan:"Umum, Lansia, KIA, TB", tt:10, akreditasi:"Utama"},
+  {id:58, nama:"Puskesmas Kebon Jeruk", jenis:"Puskesmas", lat:-6.1928, lon:106.7720, alamat:"Jl. Raya Kebon Jeruk No.2", telepon:"021-53673322", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, Lab", tt:15, akreditasi:"Madya"},
+  {id:59, nama:"Puskesmas Kembangan", jenis:"Puskesmas", lat:-6.1850, lon:106.7350, alamat:"Jl. Kembangan Raya No.1", telepon:"021-5813333", jam:"07.00-14.00", layanan:"Umum, Gizi, KIA, PKPR", tt:12, akreditasi:"Utama"},
+  {id:60, nama:"Puskesmas Grogol Petamburan", jenis:"Puskesmas", lat:-6.1602, lon:106.7885, alamat:"Jl. Kyai Tapa No.25", telepon:"021-5674455", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, VCT", tt:15, akreditasi:"Utama"},
+  {id:61, nama:"Puskesmas Tambora", jenis:"Puskesmas", lat:-6.1420, lon:106.8025, alamat:"Jl. Krendang Utara No.4", telepon:"021-6902233", jam:"07.00-14.00", layanan:"Umum, TB, KIA, Gizi", tt:10, akreditasi:"Madya"},
+  {id:62, nama:"Puskesmas Cengkareng", jenis:"Puskesmas", lat:-6.1550, lon:106.7330, alamat:"Jl. Kamal Raya No.14", telepon:"021-5401122", jam:"07.00-14.00", layanan:"Umum, Gigi, Lansia, KIA", tt:18, akreditasi:"Utama"},
+  {id:63, nama:"Puskesmas Kalideres", jenis:"Puskesmas", lat:-6.1360, lon:106.7085, alamat:"Jl. Peta Selatan No.5", telepon:"021-5443210", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Lab", tt:15, akreditasi:"Utama"},
+  {id:64, nama:"Puskesmas Kemayoran", jenis:"Puskesmas", lat:-6.1625, lon:106.8480, alamat:"Jl. Serdang Baru I", telepon:"021-4241234", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, Lansia", tt:12, akreditasi:"Madya"},
+  {id:65, nama:"Puskesmas Sawah Besar", jenis:"Puskesmas", lat:-6.1480, lon:106.8295, alamat:"Jl. Mangga Dua Raya No.1", telepon:"021-6254455", jam:"07.00-14.00", layanan:"Umum, Lansia, KIA", tt:10, akreditasi:"Utama"},
+  {id:66, nama:"Puskesmas Senen", jenis:"Puskesmas", lat:-6.1830, lon:106.8435, alamat:"Jl. Kramat Raya No.102", telepon:"021-3141122", jam:"07.00-14.00", layanan:"Umum, KIA, TB, VCT", tt:10, akreditasi:"Madya"},
+  {id:67, nama:"Puskesmas Johar Baru", jenis:"Puskesmas", lat:-6.1855, lon:106.8550, alamat:"Jl. Percetakan Negara II", telepon:"021-4246677", jam:"07.00-14.00", layanan:"Umum, Gizi, KIA, Lansia", tt:10, akreditasi:"Utama"},
+  {id:68, nama:"Puskesmas Cilincing", jenis:"Puskesmas", lat:-6.1150, lon:106.9450, alamat:"Jl. Sungai Landak No.7", telepon:"021-4401122", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, Gizi", tt:15, akreditasi:"Madya"},
+  {id:69, nama:"Puskesmas Koja", jenis:"Puskesmas", lat:-6.1220, lon:106.9050, alamat:"Jl. Walang Permai", telepon:"021-4352233", jam:"07.00-14.00", layanan:"Umum, KIA, Lab, Lansia", tt:18, akreditasi:"Utama"},
+  {id:70, nama:"Puskesmas Kelapa Gading", jenis:"Puskesmas", lat:-6.1600, lon:106.9050, alamat:"Jl. Pelepah Elok", telepon:"021-4521122", jam:"07.00-14.00", layanan:"Umum, Gigi, Lansia, KIA", tt:12, akreditasi:"Utama"},
+  {id:71, nama:"Puskesmas Tanjung Priok", jenis:"Puskesmas", lat:-6.1180, lon:106.8830, alamat:"Jl. Bugis No.12", telepon:"021-43931122", jam:"07.00-14.00", layanan:"Umum, TB, KIA, Gizi", tt:15, akreditasi:"Madya"},
+  {id:72, nama:"Puskesmas Pademangan", jenis:"Puskesmas", lat:-6.1350, lon:106.8350, alamat:"Jl. Pademangan II", telepon:"021-6451122", jam:"07.00-14.00", layanan:"Umum, KIA, Lansia, Lab", tt:10, akreditasi:"Utama"},
+  {id:73, nama:"Puskesmas Tebet", jenis:"Puskesmas", lat:-6.2350, lon:106.8500, alamat:"Jl. Prof. Dr. Soepomo", telepon:"021-8291122", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, VCT", tt:12, akreditasi:"Madya"},
+  {id:74, nama:"Puskesmas Mampang Prapatan", jenis:"Puskesmas", lat:-6.2500, lon:106.8250, alamat:"Jl. Kapten Tendean", telepon:"021-7971122", jam:"07.00-14.00", layanan:"Umum, Lansia, KIA", tt:10, akreditasi:"Utama"},
+  {id:75, nama:"Puskesmas Pasar Minggu", jenis:"Puskesmas", lat:-6.2850, lon:106.8350, alamat:"Jl. Ragunan Raya", telepon:"021-7801122", jam:"07.00-14.00", layanan:"Umum, KIA, Gigi, Lab", tt:15, akreditasi:"Utama"},
+  {id:76, nama:"Puskesmas Cilandak", jenis:"Puskesmas", lat:-6.2950, lon:106.7950, alamat:"Jl. Komplek BNI", telepon:"021-7501122", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Lansia", tt:12, akreditasi:"Madya"},
+  {id:77, nama:"Puskesmas Kebayoran Lama", jenis:"Puskesmas", lat:-6.2450, lon:106.7800, alamat:"Jl. Kebayoran Lama Raya", telepon:"021-7241122", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Gigi", tt:15, akreditasi:"Utama"},
+  {id:78, nama:"Puskesmas Pesanggrahan", jenis:"Puskesmas", lat:-6.2400, lon:106.7600, alamat:"Jl. Bintaro Permai", telepon:"021-7351122", jam:"07.00-14.00", layanan:"Umum, Lansia, KIA", tt:10, akreditasi:"Madya"},
+  {id:79, nama:"Puskesmas Jagakarsa", jenis:"Puskesmas", lat:-6.3350, lon:106.8250, alamat:"Jl. Moh. Kahfi I", telepon:"021-7271122", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Lab", tt:15, akreditasi:"Utama"},
+  {id:80, nama:"Puskesmas Pulogadung", jenis:"Puskesmas", lat:-6.1950, lon:106.8900, alamat:"Jl. Pemuda No.3", telepon:"021-4891122", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Gigi", tt:12, akreditasi:"Madya"},
+  {id:81, nama:"Puskesmas Cakung", jenis:"Puskesmas", lat:-6.1850, lon:106.9450, alamat:"Jl. Raya Bekasi KM.23", telepon:"021-4601122", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Lansia", tt:18, akreditasi:"Utama"},
+  {id:82, nama:"Puskesmas Duren Sawit", jenis:"Puskesmas", lat:-6.2300, lon:106.9100, alamat:"Jl. Haji Naman", telepon:"021-8601122", jam:"07.00-14.00", layanan:"Umum, Lansia, KIA, Lab", tt:15, akreditasi:"Madya"},
+  {id:83, nama:"Puskesmas Makasar", jenis:"Puskesmas", lat:-6.2750, lon:106.8850, alamat:"Jl. Kerja Bakti", telepon:"021-8091122", jam:"07.00-14.00", layanan:"Umum, KIA, TB, Gigi", tt:10, akreditasi:"Utama"},
+  {id:84, nama:"Puskesmas Ciracas", jenis:"Puskesmas", lat:-6.3250, lon:106.8750, alamat:"Jl. Ciracas Raya", telepon:"021-8711122", jam:"07.00-14.00", layanan:"Umum, KIA, Lansia", tt:12, akreditasi:"Madya"},
+  {id:85, nama:"Puskesmas Cipayung", jenis:"Puskesmas", lat:-6.3150, lon:106.9050, alamat:"Jl. Bambu Hitam", telepon:"021-8451122", jam:"07.00-14.00", layanan:"Umum, KIA, Gizi, Lab", tt:10, akreditasi:"Utama"},
+  {id:86, nama:"Puskesmas Kelurahan Kemanggisan", jenis:"Puskesmas", lat:-6.1910, lon:106.7850, alamat:"Jl. Anggrek Garuda", telepon:"021-5321122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Madya"},
+  {id:87, nama:"Puskesmas Kelurahan Slipi", jenis:"Puskesmas", lat:-6.1925, lon:106.7990, alamat:"Jl. Slipi Raya", telepon:"021-5322233", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Dasar"},
+  {id:88, nama:"Puskesmas Kelurahan Jelambar", jenis:"Puskesmas", lat:-6.1550, lon:106.7800, alamat:"Jl. Borobudur Raya", telepon:"021-5671122", jam:"07.30-14.00", layanan:"Umum, KIA, Gizi", tt:0, akreditasi:"Madya"},
+  {id:89, nama:"Puskesmas Kelurahan Tomang", jenis:"Puskesmas", lat:-6.1750, lon:106.8000, alamat:"Jl. Gelong Baru", telepon:"021-5681122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Dasar"},
+  {id:90, nama:"Puskesmas Kelurahan Pluit", jenis:"Puskesmas", lat:-6.1150, lon:106.7950, alamat:"Jl. Pluit Timur", telepon:"021-6691122", jam:"07.30-14.00", layanan:"Umum, KIA, Gigi", tt:0, akreditasi:"Madya"},
+  {id:91, nama:"Puskesmas Kelurahan Kapuk", jenis:"Puskesmas", lat:-6.1400, lon:106.7500, alamat:"Jl. Kapuk Raya", telepon:"021-6191122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Dasar"},
+  {id:92, nama:"Puskesmas Kelurahan Rawa Buaya", jenis:"Puskesmas", lat:-6.1550, lon:106.7200, alamat:"Jl. Bojong Raya", telepon:"021-5801122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Madya"},
+  {id:93, nama:"Puskesmas Kelurahan Mangga Dua", jenis:"Puskesmas", lat:-6.1380, lon:106.8250, alamat:"Jl. Pangeran Jayakarta", telepon:"021-6281122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Dasar"},
+  {id:94, nama:"Puskesmas Kelurahan Cikini", jenis:"Puskesmas", lat:-6.1950, lon:106.8400, alamat:"Jl. Cikini Raya", telepon:"021-3191122", jam:"07.30-14.00", layanan:"Umum, KIA, Gizi", tt:0, akreditasi:"Madya"},
+  {id:95, nama:"Puskesmas Kelurahan Gondangdia", jenis:"Puskesmas", lat:-6.1880, lon:106.8300, alamat:"Jl. KH Wahid Hasyim", telepon:"021-3921122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Dasar"},
+  {id:96, nama:"Puskesmas Kelurahan Kuningan", jenis:"Puskesmas", lat:-6.2250, lon:106.8250, alamat:"Jl. Mega Kuningan", telepon:"021-5291122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Madya"},
+  {id:97, nama:"Puskesmas Kelurahan Bangka", jenis:"Puskesmas", lat:-6.2550, lon:106.8150, alamat:"Jl. Kemang Raya", telepon:"021-7191122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Dasar"},
+  {id:98, nama:"Puskesmas Kelurahan Pejaten", jenis:"Puskesmas", lat:-6.2750, lon:106.8350, alamat:"Jl. Pejaten Raya", telepon:"021-7911122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Madya"},
+  {id:99, nama:"Puskesmas Kelurahan Cipinang", jenis:"Puskesmas", lat:-6.2150, lon:106.8850, alamat:"Jl. Cipinang Baru", telepon:"021-8591122", jam:"07.30-14.00", layanan:"Umum, Gizi", tt:0, akreditasi:"Dasar"},
+  {id:100, nama:"Puskesmas Kelurahan Rawamangun", jenis:"Puskesmas", lat:-6.1950, lon:106.8800, alamat:"Jl. Balai Pustaka", telepon:"021-4711122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Madya"},
+  {id:101, nama:"Puskesmas Kelurahan Kelapa Dua", jenis:"Puskesmas", lat:-6.1950, lon:106.7650, alamat:"Jl. Kelapa Dua Raya", telepon:"021-5361122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Dasar"},
+  {id:102, nama:"Puskesmas Kelurahan Kedoya", jenis:"Puskesmas", lat:-6.1750, lon:106.7550, alamat:"Jl. Kedoya Raya", telepon:"021-5802233", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Madya"},
+  {id:103, nama:"Puskesmas Kelurahan Meruya", jenis:"Puskesmas", lat:-6.2050, lon:106.7450, alamat:"Jl. Meruya Ilir", telepon:"021-5851122", jam:"07.30-14.00", layanan:"Umum, Gigi", tt:0, akreditasi:"Dasar"},
+  {id:104, nama:"Puskesmas Kelurahan Srengseng", jenis:"Puskesmas", lat:-6.2150, lon:106.7650, alamat:"Jl. Srengseng Raya", telepon:"021-5861122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Madya"},
+  {id:105, nama:"Puskesmas Kelurahan Joglo", jenis:"Puskesmas", lat:-6.2250, lon:106.7450, alamat:"Jl. Joglo Raya", telepon:"021-5871122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Dasar"},
+  {id:106, nama:"Puskesmas Kelurahan Grogol", jenis:"Puskesmas", lat:-6.1650, lon:106.7950, alamat:"Jl. Satria", telepon:"021-5601122", jam:"07.30-14.00", layanan:"Umum, Gizi", tt:0, akreditasi:"Madya"},
+  {id:107, nama:"Puskesmas Kelurahan Roxy", jenis:"Puskesmas", lat:-6.1650, lon:106.8050, alamat:"Jl. Biak", telepon:"021-3801122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Dasar"},
+  {id:108, nama:"Puskesmas Kelurahan Krukut", jenis:"Puskesmas", lat:-6.1550, lon:106.8150, alamat:"Jl. Krukut Lio", telepon:"021-6301122", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Madya"},
+  {id:109, nama:"Puskesmas Kelurahan Mangga Besar", jenis:"Puskesmas", lat:-6.1450, lon:106.8150, alamat:"Jl. Mangga Besar IV", telepon:"021-6201122", jam:"07.30-14.00", layanan:"Umum, KIA", tt:0, akreditasi:"Dasar"},
+  {id:110, nama:"Puskesmas Kelurahan Kartini", jenis:"Puskesmas", lat:-6.1550, lon:106.8350, alamat:"Jl. Kartini Raya", telepon:"021-6401122", jam:"07.30-14.00", layanan:"Umum, Gigi", tt:0, akreditasi:"Madya"},
+  {id:208, nama:"Puskesmas Kelurahan Duri Kosambi", jenis:"Puskesmas", lat:-6.1662, lon:106.7215, alamat:"Jl. Duri Kosambi Raya, Cengkareng", telepon:"021-5441010", jam:"07.30-14.00", layanan:"Umum, KIA, Gigi", tt:0, akreditasi:"Madya"},
+  {id:209, nama:"Puskesmas Kelurahan Semanan", jenis:"Puskesmas", lat:-6.1700, lon:106.7050, alamat:"Jl. Semanan Raya, Kalideres", telepon:"021-5441011", jam:"07.30-14.00", layanan:"Umum, Lansia", tt:0, akreditasi:"Dasar"},
+  {id:210, nama:"Puskesmas Kelurahan Pegadungan", jenis:"Puskesmas", lat:-6.1350, lon:106.7120, alamat:"Jl. Peta Utara, Kalideres", telepon:"021-5441012", jam:"07.30-14.00", layanan:"Umum, Gizi", tt:0, akreditasi:"Madya"},
+
+  // ── KLINIK ──
+  {id:111, nama:"Klinik Pratama Hermina", jenis:"Klinik", lat:-6.2012, lon:106.7823, alamat:"Jl. Palmerah Utara No.12", telepon:"021-5484558", jam:"08.00-20.00", layanan:"Umum, Anak, Kebidanan", tt:5, akreditasi:"-"},
+  {id:112, nama:"Klinik Medika Cawang", jenis:"Klinik", lat:-6.2432, lon:106.8760, alamat:"Jl. Cawang Baru No.23", telepon:"021-8094560", jam:"08.00-21.00", layanan:"Umum, Gigi, Lab", tt:0, akreditasi:"-"},
+  {id:113, nama:"Klinik Prodia Sudirman", jenis:"Klinik", lat:-6.2090, lon:106.8180, alamat:"Jl. Jend. Sudirman Kav.30", telepon:"021-5706911", jam:"07.00-19.00", layanan:"Lab Klinik, Medical Check-Up", tt:0, akreditasi:"-"},
+  {id:114, nama:"Klinik 24 Jam Tebet", jenis:"Klinik", lat:-6.2312, lon:106.8543, alamat:"Jl. Tebet Raya No.55", telepon:"021-8296441", jam:"24 Jam", layanan:"Umum, Gigi, Radiologi", tt:3, akreditasi:"-"},
+  {id:115, nama:"Klinik Utama Kemayoran", jenis:"Klinik", lat:-6.1622, lon:106.8540, alamat:"Jl. Kemayoran Baru No.17", telepon:"021-6540234", jam:"08.00-20.00", layanan:"Spesialis, Gigi, KIA", tt:5, akreditasi:"-"},
+  {id:116, nama:"Klinik Senayan Medical", jenis:"Klinik", lat:-6.2278, lon:106.8009, alamat:"Jl. Asia Afrika No.8", telepon:"021-5731008", jam:"08.00-21.00", layanan:"Umum, Spesialis, Lab", tt:0, akreditasi:"-"},
+  {id:117, nama:"Klinik Mitra Pluit", jenis:"Klinik", lat:-6.1320, lon:106.7980, alamat:"Jl. Pluit Raya No.5", telepon:"021-6618923", jam:"07.00-22.00", layanan:"Umum, Anak, Gigi", tt:2, akreditasi:"-"},
+  {id:118, nama:"Klinik Pratama Cipete", jenis:"Klinik", lat:-6.2688, lon:106.8045, alamat:"Jl. Cipete Raya No.8", telepon:"021-7690231", jam:"08.00-21.00", layanan:"Umum, Gigi, KIA", tt:3, akreditasi:"-"},
+  {id:119, nama:"Klinik 24 Jam Pancoran", jenis:"Klinik", lat:-6.2490, lon:106.8420, alamat:"Jl. Pancoran No.45", telepon:"021-7986321", jam:"24 Jam", layanan:"Umum, IGD Ringan, Gigi", tt:2, akreditasi:"-"},
+  {id:120, nama:"Klinik Bhakti Mulia", jenis:"Klinik", lat:-6.1950, lon:106.7950, alamat:"Jl. K.S. Tubun No.15", telepon:"021-5324455", jam:"08.00-21.00", layanan:"Umum, Gigi, Bersalin", tt:4, akreditasi:"-"},
+  {id:121, nama:"Klinik Mata Nusantara", jenis:"Klinik", lat:-6.1900, lon:106.8200, alamat:"Jl. MH Thamrin No.20", telepon:"021-3151122", jam:"08.00-20.00", layanan:"Spesialis Mata, Lasik", tt:0, akreditasi:"-"},
+  {id:122, nama:"Klinik Gigi Smile Utama", jenis:"Klinik", lat:-6.2550, lon:106.8050, alamat:"Jl. Antasari No.10", telepon:"021-7391122", jam:"09.00-21.00", layanan:"Gigi, Ortodonti", tt:0, akreditasi:"-"},
+  {id:123, nama:"Klinik Utama Gracia", jenis:"Klinik", lat:-6.1450, lon:106.8250, alamat:"Jl. Pangeran Jayakarta", telepon:"021-6251122", jam:"08.00-20.00", layanan:"Umum, Kulit, Estetika", tt:0, akreditasi:"-"},
+  {id:124, nama:"Klinik Medika Kebon Jeruk", jenis:"Klinik", lat:-6.1850, lon:106.7650, alamat:"Jl. Perjuangan No.5", telepon:"021-5361234", jam:"08.00-22.00", layanan:"Umum, Gigi, Lab", tt:2, akreditasi:"-"},
+  {id:125, nama:"Klinik 24 Jam Cengkareng", jenis:"Klinik", lat:-6.1450, lon:106.7350, alamat:"Jl. Daan Mogot KM.14", telepon:"021-5441122", jam:"24 Jam", layanan:"Umum, IGD Ringan", tt:3, akreditasi:"-"},
+  {id:126, nama:"Klinik Prodia Kelapa Gading", jenis:"Klinik", lat:-6.1650, lon:106.9050, alamat:"Jl. Boulevard Raya", telepon:"021-4521122", jam:"07.00-19.00", layanan:"Lab Klinik, MCU", tt:0, akreditasi:"-"},
+  {id:127, nama:"Klinik Anakku Kelapa Gading", jenis:"Klinik", lat:-6.1550, lon:106.9150, alamat:"Jl. Boulevard Timur", telepon:"021-4581122", jam:"08.00-20.00", layanan:"Spesialis Anak, Tumbuh Kembang", tt:0, akreditasi:"-"},
+  {id:128, nama:"Klinik Utama Jantung Hasna", jenis:"Klinik", lat:-6.2150, lon:106.8350, alamat:"Jl. HR Rasuna Said", telepon:"021-5292233", jam:"08.00-20.00", layanan:"Spesialis Jantung", tt:0, akreditasi:"-"},
+  {id:129, nama:"Klinik Estetika dr. Affandi", jenis:"Klinik", lat:-6.2450, lon:106.8050, alamat:"Jl. Melawai Raya", telepon:"021-7242233", jam:"09.00-20.00", layanan:"Kulit & Kecantikan", tt:0, akreditasi:"-"},
+  {id:130, nama:"Klinik Pramita Matraman", jenis:"Klinik", lat:-6.2050, lon:106.8650, alamat:"Jl. Matraman Raya", telepon:"021-8592233", jam:"06.00-21.00", layanan:"Lab, Radiologi, MCU", tt:0, akreditasi:"-"},
+  {id:131, nama:"Klinik 24 Jam Rawamangun", jenis:"Klinik", lat:-6.1950, lon:106.8850, alamat:"Jl. Pemuda No.15", telepon:"021-4712233", jam:"24 Jam", layanan:"Umum, Gigi", tt:2, akreditasi:"-"},
+  {id:132, nama:"Klinik Cito Cempaka Putih", jenis:"Klinik", lat:-6.1750, lon:106.8750, alamat:"Jl. Letjen Suprapto", telepon:"021-4242233", jam:"07.00-21.00", layanan:"Lab Klinik", tt:0, akreditasi:"-"},
+  {id:133, nama:"Klinik Gigi FDC Kemang", jenis:"Klinik", lat:-6.2650, lon:106.8150, alamat:"Jl. Kemang Raya", telepon:"021-7192233", jam:"09.00-21.00", layanan:"Gigi Spesialistik", tt:0, akreditasi:"-"},
+  {id:134, nama:"Klinik Bersalin Bidan Ani", jenis:"Klinik", lat:-6.2250, lon:106.8850, alamat:"Jl. Cipinang Muara", telepon:"021-8593344", jam:"24 Jam", layanan:"Kebidanan, KIA", tt:4, akreditasi:"-"},
+  {id:135, nama:"Klinik Utama Syifa", jenis:"Klinik", lat:-6.2850, lon:106.8450, alamat:"Jl. Pasar Minggu", telepon:"021-7802233", jam:"08.00-21.00", layanan:"Umum, Spesialis Penyakit Dalam", tt:0, akreditasi:"-"},
+  {id:136, nama:"Klinik Mata SMEC Rawamangun", jenis:"Klinik", lat:-6.1850, lon:106.8950, alamat:"Jl. Pemuda", telepon:"021-4782233", jam:"08.00-20.00", layanan:"Mata", tt:0, akreditasi:"-"},
+  {id:137, nama:"Klinik Hemodialisa Cipta", jenis:"Klinik", lat:-6.1650, lon:106.8350, alamat:"Jl. Gunung Sahari", telepon:"021-6252233", jam:"07.00-19.00", layanan:"Cuci Darah", tt:10, akreditasi:"-"},
+  {id:138, nama:"Klinik THT Ciracas", jenis:"Klinik", lat:-6.3150, lon:106.8750, alamat:"Jl. Raya Bogor", telepon:"021-8712233", jam:"16.00-21.00", layanan:"THT", tt:0, akreditasi:"-"},
+  {id:139, nama:"Klinik Utama Kasih", jenis:"Klinik", lat:-6.1350, lon:106.9050, alamat:"Jl. Yos Sudarso", telepon:"021-4392233", jam:"08.00-22.00", layanan:"Umum, Bedah Minor", tt:2, akreditasi:"-"},
+  {id:140, nama:"Klinik 24 Jam Tanjung Priok", jenis:"Klinik", lat:-6.1150, lon:106.8850, alamat:"Jl. Enggano", telepon:"021-4302233", jam:"24 Jam", layanan:"Umum, IGD", tt:3, akreditasi:"-"},
+  {id:141, nama:"Klinik Gigi Audy Green Pramuka", jenis:"Klinik", lat:-6.1850, lon:106.8750, alamat:"Jl. Jend A. Yani", telepon:"021-4282233", jam:"10.00-21.00", layanan:"Gigi", tt:0, akreditasi:"-"},
+  {id:142, nama:"Klinik Fertilitas Morula", jenis:"Klinik", lat:-6.1950, lon:106.8350, alamat:"Jl. Teuku Cik Ditiro", telepon:"021-3922233", jam:"08.00-17.00", layanan:"Bayi Tabung, Kandungan", tt:0, akreditasi:"-"},
+  {id:143, nama:"Klinik Kuretase & Bersalin", jenis:"Klinik", lat:-6.2150, lon:106.8650, alamat:"Jl. Matraman Dalam", telepon:"021-8582233", jam:"24 Jam", layanan:"Kebidanan", tt:5, akreditasi:"-"},
+  {id:144, nama:"Klinik Utama Dharma", jenis:"Klinik", lat:-6.2450, lon:106.7750, alamat:"Jl. Kebayoran Lama", telepon:"021-7252233", jam:"08.00-21.00", layanan:"Umum, Lab", tt:0, akreditasi:"-"},
+  {id:145, nama:"Klinik Prodia Bintaro", jenis:"Klinik", lat:-6.2650, lon:106.7650, alamat:"Jl. Bintaro Utama", telepon:"021-7362233", jam:"07.00-19.00", layanan:"Lab Klinik", tt:0, akreditasi:"-"},
+  {id:146, nama:"Klinik 24 Jam Pluit", jenis:"Klinik", lat:-6.1250, lon:106.7950, alamat:"Jl. Pluit Karang", telepon:"021-6692233", jam:"24 Jam", layanan:"Umum, Gigi", tt:2, akreditasi:"-"},
+  {id:147, nama:"Klinik Utama PIK", jenis:"Klinik", lat:-6.1150, lon:106.7550, alamat:"Jl. Pantai Indah Kapuk", telepon:"021-5882233", jam:"08.00-22.00", layanan:"Umum, Spesialis", tt:0, akreditasi:"-"},
+  {id:148, nama:"Klinik Gigi Global Grogol", jenis:"Klinik", lat:-6.1650, lon:106.7850, alamat:"Jl. Daan Mogot", telepon:"021-5672233", jam:"09.00-21.00", layanan:"Gigi", tt:0, akreditasi:"-"},
+  {id:149, nama:"Klinik Utama Roxy", jenis:"Klinik", lat:-6.1650, lon:106.8050, alamat:"Jl. KH Hasyim Ashari", telepon:"021-3852233", jam:"08.00-20.00", layanan:"Umum", tt:0, akreditasi:"-"},
+  {id:150, nama:"Klinik Fisioterapi Senayan", jenis:"Klinik", lat:-6.2250, lon:106.8050, alamat:"Jl. Pintu Satu Senayan", telepon:"021-5732233", jam:"08.00-18.00", layanan:"Rehabilitasi Medik", tt:0, akreditasi:"-"},
+  {id:151, nama:"Klinik THT Cilandak", jenis:"Klinik", lat:-6.2950, lon:106.8050, alamat:"Jl. TB Simatupang", telepon:"021-7592233", jam:"16.00-21.00", layanan:"THT", tt:0, akreditasi:"-"},
+  {id:152, nama:"Klinik Anakku Pondok Pinang", jenis:"Klinik", lat:-6.2750, lon:106.7750, alamat:"Jl. Ciputat Raya", telepon:"021-7502233", jam:"08.00-20.00", layanan:"Anak", tt:0, akreditasi:"-"},
+  {id:153, nama:"Klinik Utama Blok M", jenis:"Klinik", lat:-6.2450, lon:106.8050, alamat:"Jl. Panglima Polim", telepon:"021-7245566", jam:"08.00-21.00", layanan:"Umum, Gigi, Kulit", tt:0, akreditasi:"-"},
+  {id:154, nama:"Klinik Mata Fatmawati", jenis:"Klinik", lat:-6.2850, lon:106.7950, alamat:"Jl. RS Fatmawati", telepon:"021-7662233", jam:"09.00-20.00", layanan:"Mata", tt:0, akreditasi:"-"},
+  {id:155, nama:"Klinik Hemodialisa Pancoran", jenis:"Klinik", lat:-6.2550, lon:106.8450, alamat:"Jl. Pasar Minggu Raya", telepon:"021-7992233", jam:"07.00-19.00", layanan:"Cuci Darah", tt:12, akreditasi:"-"},
+  {id:211, nama:"Klinik Utama Ciputra", jenis:"Klinik", lat:-6.1265, lon:106.7020, alamat:"Kalideres", telepon:"021-22557889", jam:"08.00-21.00", layanan:"Umum, Lab, Gigi", tt:0, akreditasi:"-"},
+  {id:212, nama:"Klinik Mata Nusantara Kebon Jeruk", jenis:"Klinik", lat:-6.1928, lon:106.7725, alamat:"Jl. Raya Kebon Jeruk", telepon:"021-3151122", jam:"08.00-20.00", layanan:"Mata", tt:0, akreditasi:"-"},
+
+  // ── APOTEK ──
+  {id:156, nama:"Apotek Kimia Farma Sudirman", jenis:"Apotek", lat:-6.2040, lon:106.8220, alamat:"Jl. Jend. Sudirman No.58", telepon:"021-5709455", jam:"08.00-22.00", layanan:"Resep, OTC, Konsultasi", tt:0, akreditasi:"-"},
+  {id:157, nama:"Apotek Guardian Menteng", jenis:"Apotek", lat:-6.1958, lon:106.8388, alamat:"Jl. HOS Cokroaminoto No.78", telepon:"021-3905678", jam:"09.00-21.00", layanan:"OTC, Suplemen, Resep", tt:0, akreditasi:"-"},
+  {id:158, nama:"Apotek K-24 Kebayoran", jenis:"Apotek", lat:-6.2398, lon:106.8041, alamat:"Jl. Melawai Raya No.12", telepon:"021-7208312", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:159, nama:"Apotek Alfamart Health Thamrin", jenis:"Apotek", lat:-6.1870, lon:106.8238, alamat:"Jl. MH Thamrin No.3", telepon:"021-3152244", jam:"08.00-23.00", layanan:"OTC, Resep", tt:0, akreditasi:"-"},
+  {id:160, nama:"Apotek Century Kuningan", jenis:"Apotek", lat:-6.2260, lon:106.8310, alamat:"Jl. Prof. Dr. Satrio No.18", telepon:"021-5264309", jam:"08.00-22.00", layanan:"Resep, OTC, Herbal", tt:0, akreditasi:"-"},
+  {id:161, nama:"Apotek K-24 Rawamangun", jenis:"Apotek", lat:-6.1985, lon:106.8912, alamat:"Jl. Pemuda No.20", telepon:"021-4709321", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:162, nama:"Apotek Kimia Farma Gambir", jenis:"Apotek", lat:-6.1690, lon:106.8210, alamat:"Jl. Cideng Timur No.12", telepon:"021-3844120", jam:"08.00-21.00", layanan:"Resep, OTC, Alkes", tt:0, akreditasi:"-"},
+  {id:163, nama:"Apotek Sumber Sehat Pasar Rebo", jenis:"Apotek", lat:-6.3120, lon:106.8768, alamat:"Jl. Raya Bogor KM.21", telepon:"021-8710453", jam:"08.00-20.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:164, nama:"Apotek Kimia Farma Senen", jenis:"Apotek", lat:-6.1735, lon:106.8412, alamat:"Jl. Senen Raya No.12", telepon:"021-3456789", jam:"08.00-21.00", layanan:"Resep, OTC, Alkes", tt:0, akreditasi:"-"},
+  {id:165, nama:"Apotek K-24 Manggarai", jenis:"Apotek", lat:-6.2188, lon:106.8515, alamat:"Jl. Manggarai Utara No.3", telepon:"021-8314520", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:166, nama:"Apotek Kimia Farma Palmerah", jenis:"Apotek", lat:-6.2050, lon:106.7950, alamat:"Jl. Palmerah Barat", telepon:"021-5303344", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:167, nama:"Apotek Roxy Grogol", jenis:"Apotek", lat:-6.1650, lon:106.7850, alamat:"Jl. Kyai Tapa", telepon:"021-5673344", jam:"08.00-21.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:168, nama:"Apotek K-24 Cengkareng", jenis:"Apotek", lat:-6.1550, lon:106.7350, alamat:"Jl. Daan Mogot", telepon:"021-5443344", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:169, nama:"Apotek Century Pluit", jenis:"Apotek", lat:-6.1250, lon:106.7950, alamat:"Pluit Village", telepon:"021-6693344", jam:"10.00-22.00", layanan:"OTC, Suplemen", tt:0, akreditasi:"-"},
+  {id:170, nama:"Apotek Kimia Farma Kelapa Gading", jenis:"Apotek", lat:-6.1650, lon:106.9050, alamat:"Jl. Boulevard Raya", telepon:"021-4523344", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:171, nama:"Apotek K-24 Sunter", jenis:"Apotek", lat:-6.1450, lon:106.8750, alamat:"Jl. Danau Sunter Utara", telepon:"021-6533344", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:172, nama:"Apotek Century PIK", jenis:"Apotek", lat:-6.1150, lon:106.7550, alamat:"PIK Avenue", telepon:"021-5883344", jam:"10.00-22.00", layanan:"OTC, Suplemen", tt:0, akreditasi:"-"},
+  {id:173, nama:"Apotek Kimia Farma Tebet", jenis:"Apotek", lat:-6.2250, lon:106.8450, alamat:"Jl. Tebet Raya", telepon:"021-8293344", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:174, nama:"Apotek K-24 Kemang", jenis:"Apotek", lat:-6.2550, lon:106.8150, alamat:"Jl. Kemang Raya", telepon:"021-7193344", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:175, nama:"Apotek Century Cilandak", jenis:"Apotek", lat:-6.2950, lon:106.8050, alamat:"Cilandak Town Square", telepon:"021-7593344", jam:"10.00-22.00", layanan:"OTC, Suplemen", tt:0, akreditasi:"-"},
+  {id:176, nama:"Apotek Kimia Farma Pondok Indah", jenis:"Apotek", lat:-6.2750, lon:106.7850, alamat:"Jl. Metro Pondok Indah", telepon:"021-7653344", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:177, nama:"Apotek K-24 Kalimalang", jenis:"Apotek", lat:-6.2450, lon:106.9050, alamat:"Jl. Kalimalang Raya", telepon:"021-8603344", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:178, nama:"Apotek Roxy Cibubur", jenis:"Apotek", lat:-6.3650, lon:106.8950, alamat:"Jl. Alternatif Cibubur", telepon:"021-8453344", jam:"08.00-21.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:179, nama:"Apotek Kimia Farma Cikini", jenis:"Apotek", lat:-6.1950, lon:106.8450, alamat:"Jl. Cikini Raya", telepon:"021-3193344", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:180, nama:"Apotek Melawai Blok M", jenis:"Apotek", lat:-6.2450, lon:106.7950, alamat:"Jl. Melawai", telepon:"021-7243344", jam:"09.00-21.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:181, nama:"Apotek K-24 Meruya", jenis:"Apotek", lat:-6.2050, lon:106.7450, alamat:"Jl. Meruya Ilir", telepon:"021-5853344", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:182, nama:"Apotek Roxy Bintaro", jenis:"Apotek", lat:-6.2650, lon:106.7550, alamat:"Jl. Bintaro Utama", telepon:"021-7363344", jam:"08.00-21.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:183, nama:"Apotek Kimia Farma Matraman", jenis:"Apotek", lat:-6.2050, lon:106.8650, alamat:"Jl. Matraman Raya", telepon:"021-8593344", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:184, nama:"Apotek K-24 Jatinegara", jenis:"Apotek", lat:-6.2250, lon:106.8750, alamat:"Jl. Jatinegara Timur", telepon:"021-8193344", jam:"24 Jam", layanan:"Resep, OTC, 24 Jam", tt:0, akreditasi:"-"},
+  {id:185, nama:"Apotek Century Pejaten", jenis:"Apotek", lat:-6.2750, lon:106.8350, alamat:"Pejaten Village", telepon:"021-7913344", jam:"10.00-22.00", layanan:"OTC, Suplemen", tt:0, akreditasi:"-"},
+  {id:213, nama:"Apotek K-24 Tanjung Duren", jenis:"Apotek", lat:-6.1730, lon:106.7845, alamat:"Jl. Tanjung Duren Raya, Grogol", telepon:"021-5661010", jam:"24 Jam", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+  {id:214, nama:"Apotek Roxy Green Ville", jenis:"Apotek", lat:-6.1685, lon:106.7720, alamat:"Jl. Green Ville Raya, Kebon Jeruk", telepon:"021-5661011", jam:"08.00-22.00", layanan:"Resep, OTC", tt:0, akreditasi:"-"},
+
+  // ── PRAKTIK DOKTER ──
+  {id:186, nama:"Praktik Dr. Anita Sp.OG", jenis:"Praktik Dokter", lat:-6.2188, lon:106.7915, alamat:"Jl. Penjernihan I No.10, Pejompongan", telepon:"021-5732401", jam:"17.00-20.00", layanan:"Kebidanan & Kandungan", tt:0, akreditasi:"-"},
+  {id:187, nama:"Praktik Dr. Budi Sp.A", jenis:"Praktik Dokter", lat:-6.2330, lon:106.8290, alamat:"Jl. Wolter Monginsidi No.8, Kby. Baru", telepon:"021-7243112", jam:"16.00-20.00", layanan:"Anak & Pediatri", tt:0, akreditasi:"-"},
+  {id:188, nama:"Praktik Umum Dr. Sari", jenis:"Praktik Dokter", lat:-6.1802, lon:106.8500, alamat:"Jl. Diponegoro No.55, Menteng", telepon:"021-3901278", jam:"17.00-21.00", layanan:"Umum, Surat Sehat", tt:0, akreditasi:"-"},
+  {id:189, nama:"Praktik Dr. Hendra Sp.JP", jenis:"Praktik Dokter", lat:-6.1952, lon:106.8602, alamat:"Jl. Matraman Dalam No.5, Matraman", telepon:"021-8571309", jam:"18.00-20.00", layanan:"Jantung & Pembuluh Darah", tt:0, akreditasi:"-"},
+  {id:190, nama:"Praktik Dr. Dewi Sp.KK", jenis:"Praktik Dokter", lat:-6.2280, lon:106.8490, alamat:"Jl. Tebet Barat Dalam No.18, Tebet", telepon:"021-8312267", jam:"17.00-20.00", layanan:"Kulit & Kelamin", tt:0, akreditasi:"-"},
+  {id:191, nama:"Praktik Dr. Rizal Sp.PD", jenis:"Praktik Dokter", lat:-6.1680, lon:106.8440, alamat:"Jl. Senen Raya No.135, Senen", telepon:"021-3451089", jam:"18.00-21.00", layanan:"Penyakit Dalam", tt:0, akreditasi:"-"},
+  {id:192, nama:"Praktik Dr. Lia Sp.M", jenis:"Praktik Dokter", lat:-6.2150, lon:106.8150, alamat:"Jl. Hang Lekiu III No.3, Senayan", telepon:"021-7222145", jam:"17.00-20.00", layanan:"Mata", tt:0, akreditasi:"-"},
+  {id:193, nama:"Praktik Dr. Eko Sp.THT", jenis:"Praktik Dokter", lat:-6.1755, lon:106.8720, alamat:"Jl. Pramuka Raya No.88, Matraman", telepon:"021-8581342", jam:"16.00-20.00", layanan:"Telinga, Hidung, Tenggorokan", tt:0, akreditasi:"-"},
+  {id:194, nama:"Praktik Dr. Wulan Sp.N", jenis:"Praktik Dokter", lat:-6.2388, lon:106.8400, alamat:"Jl. Pancoran Barat No.9, Pancoran", telepon:"021-7990812", jam:"18.00-21.00", layanan:"Neurologi & Saraf", tt:0, akreditasi:"-"},
+  {id:195, nama:"Praktik Dr. Agus Sp.B", jenis:"Praktik Dokter", lat:-6.2040, lon:106.8688, alamat:"Jl. Otomat No.7, Jatinegara", telepon:"021-8500123", jam:"17.00-20.00", layanan:"Bedah Umum", tt:0, akreditasi:"-"},
+  {id:196, nama:"Praktik Dr. Yudi Sp.KJ", jenis:"Praktik Dokter", lat:-6.2550, lon:106.8150, alamat:"Jl. Kemang Timur", telepon:"021-7194455", jam:"16.00-20.00", layanan:"Kedokteran Jiwa (Psikiatri)", tt:0, akreditasi:"-"},
+  {id:197, nama:"Praktik Dr. Ratna Sp.A", jenis:"Praktik Dokter", lat:-6.1650, lon:106.9050, alamat:"Jl. Boulevard Raya", telepon:"021-4524455", jam:"17.00-21.00", layanan:"Anak & Pediatri", tt:0, akreditasi:"-"},
+  {id:198, nama:"Praktik Dr. Iwan Sp.PD", jenis:"Praktik Dokter", lat:-6.1550, lon:106.7850, alamat:"Jl. Kyai Tapa", telepon:"021-5674455", jam:"16.00-20.00", layanan:"Penyakit Dalam", tt:0, akreditasi:"-"},
+  {id:199, nama:"Praktik Dr. Susi Sp.KK", jenis:"Praktik Dokter", lat:-6.1350, lon:106.8250, alamat:"Jl. Mangga Besar", telepon:"021-6254455", jam:"17.00-20.00", layanan:"Kulit & Kelamin", tt:0, akreditasi:"-"},
+  {id:200, nama:"Praktik Dr. Bima Sp.OT", jenis:"Praktik Dokter", lat:-6.2850, lon:106.7950, alamat:"Jl. RS Fatmawati", telepon:"021-7664455", jam:"18.00-21.00", layanan:"Ortopedi", tt:0, akreditasi:"-"},
+  {id:215, nama:"Praktik Dr. Andi Sp.A", jenis:"Praktik Dokter", lat:-6.1735, lon:106.7840, alamat:"Jl. Tanjung Duren Raya", telepon:"021-5661022", jam:"17.00-20.00", layanan:"Anak & Pediatri", tt:0, akreditasi:"-"}
+];
+
+// ── CONFIG ─────────────────────────────────────────────────────
+const JENIS_CFG = {
+  "Rumah Sakit":    { color: "#DC2626", emoji: "🏥", bgLight: "#FEE2E2", textColor: "#7F1D1D" },
+  "Puskesmas":      { color: "#16A34A", emoji: "🏠", bgLight: "#DCFCE7", textColor: "#14532D" },
+  "Klinik":         { color: "#2563EB", emoji: "🩺", bgLight: "#DBEAFE", textColor: "#1E3A8A" },
+  "Apotek":         { color: "#7C3AED", emoji: "💊", bgLight: "#EDE9FE", textColor: "#4C1D95" },
+  "Praktik Dokter": { color: "#D97706", emoji: "👨‍⚕️", bgLight: "#FEF3C7", textColor: "#78350F" },
+};
+
+const TEAM = [
+  { nim:"202332001", nama:"Zahratul Ahya" },
+  { nim:"202332008", nama:"Renafinanda Adianti Nugroho" },
+  { nim:"202332015", nama:"Nabilah Qurrota Ainina" },
+  { nim:"202332164", nama:"Tara Imelda Fatin" },
+];
+
+const TECH = [
+  { name:"Leaflet.js 1.9",  desc:"WebGIS interaktif" },
+  { name:"OpenStreetMap",    desc:"Basemap tiles" },
+  { name:"Chart.js 4.4",    desc:"Visualisasi data" },
+  { name:"PHP Laravel 11",  desc:"Back-end (produksi)" },
+  { name:"MySQL 8",         desc:"Database (produksi)" },
+  { name:"Python + Folium", desc:"Simulasi Colab" },
+];
+
+const SOURCES = [
+  { icon:"🌍", name:"OpenStreetMap", url:"https://openstreetmap.org" },
+  { icon:"🏛️", name:"Ina-Geoportal (BIG)", url:"https://tanahair.indonesia.go.id" },
+  { icon:"🏥", name:"SIRS Kemenkes RI", url:"http://sirs.yankes.kemkes.go.id" },
+  { icon:"📂", name:"data.go.id", url:"https://data.go.id" },
+];
+
+// ── STATE ──────────────────────────────────────────────────────
+let map, baseLayers = {}, heatLayer, markerGroups = {}, clusterGroups = {};
+let activeFilters = new Set();
+let activeSearch  = "";
+let userMarker    = null, radiusCircle = null;
+let userLat = null, userLon = null;
+let useCluster = true, showHeat = false;
+let chartBar = null, chartJam = null, chartAkreditasi = null;
+let allMarkers = {}; // id → marker reference
+
+// ── HAVERSINE ──────────────────────────────────────────────────
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.asin(Math.sqrt(a));
+}
+
+// ── CUSTOM ICONS ───────────────────────────────────────────────
+function createIcon(jenis, highlight=false) {
+  const cfg = JENIS_CFG[jenis];
+  const size = highlight ? 38 : 32;
+  const shadow = highlight ? '0 0 0 4px rgba(255,255,255,.7),0 4px 12px rgba(0,0,0,.35)' : '0 2px 8px rgba(0,0,0,.25)';
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:${size}px;height:${size}px;background:${cfg.color};border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:${shadow};border:2.5px solid #fff;display:grid;place-items:center;transition:all 0.2s ease;">
+             <span style="transform:rotate(45deg);font-size:${size*.45}px;line-height:1">${cfg.emoji}</span>
+           </div>`,
+    iconSize: [size, size], iconAnchor: [size/2, size], popupAnchor: [0, -size]
+  });
+}
+
+function userIcon() {
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:18px;height:18px;background:#3B82F6;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 4px rgba(59,130,246,.3),0 2px 8px rgba(0,0,0,.3)"></div>`,
+    iconSize: [18,18], iconAnchor: [9,9]
+  });
+}
+
+// ── POPUP ──────────────────────────────────────────────────────
+function buildPopup(d) {
+  const cfg = JENIS_CFG[d.jenis];
+  const ttHtml = d.tt > 0 ? `<div class="popup-row"><span class="icon">🛏️</span><span><b>${d.tt}</b> tempat tidur</span></div>` : '';
+  const akrHtml = d.akreditasi !== '-' ? `<span class="popup-akreditasi">⭐ ${d.akreditasi}</span>` : '';
+  
+  // Link Google Maps untuk navigasi
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lon}`;
+
+  return `
+    <div class="popup-head" style="background:${cfg.color}">
+      <h3>${d.nama}</h3>
+      <p>${cfg.emoji} ${d.jenis}</p>
+    </div>
+    <div class="popup-body">
+      <div class="popup-row"><span class="icon">📍</span><span>${d.alamat}</span></div>
+      <div class="popup-row"><span class="icon">📞</span><span>${d.telepon}</span></div>
+      <div class="popup-row"><span class="icon">🕐</span><span>${d.jam}</span></div>
+      ${ttHtml}
+      
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <a href="tel:${d.telepon.replace(/-/g, '')}" class="btn-action" style="flex:1; background:${cfg.color}; color:#fff; text-decoration:none; padding:8px; border-radius:6px; font-size:12px; font-weight:bold; text-align:center; transition:0.2s">
+          📞 Telepon
+        </a>
+        <a href="${mapsUrl}" target="_blank" class="btn-action" style="flex:1; background:#3B82F6; color:#fff; text-decoration:none; padding:8px; border-radius:6px; font-size:12px; font-weight:bold; text-align:center; transition:0.2s">
+          🚗 Rute
+        </a>
+      </div>
+      
+      <div style="margin-top:12px">${d.layanan.split(',').map(l=>`<span class="popup-tag">${l.trim()}</span>`).join('')}</div>
+      ${akrHtml}
+    </div>`;
+}
+
+// ── INIT MAP ───────────────────────────────────────────────────
+function initMap() {
+  map = L.map('map', { zoomControl: false, attributionControl: true })
+          .setView([-6.18, 106.75], 13); // Center map diubah agar lebih fokus ke Jakarta Barat
+
+  baseLayers = {
+    osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution:'© <a href="https://www.openstreetmap.org">OpenStreetMap</a> contributors', maxZoom:19
+    }),
+    carto: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution:'© <a href="https://carto.com">CARTO</a>', maxZoom:19
+    }),
+    dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution:'© <a href="https://carto.com">CARTO</a>', maxZoom:19
+    }),
+  };
+  baseLayers.osm.addTo(map);
+
+  // Marker groups & clusters
+  const jenisList = [...new Set(DATA.map(d=>d.jenis))];
+  jenisList.forEach(j => {
+    markerGroups[j]  = L.layerGroup();
+    clusterGroups[j] = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 50 });
+  });
+
+  // Heatmap
+  const heatPts = DATA.map(d => [d.lat, d.lon, 0.5]);
+  heatLayer = L.heatLayer(heatPts, { radius:30, blur:20, maxZoom:13, gradient:{0.4:'#1A9EA8',0.65:'#F59E0B',1:'#DC2626'} });
+
+  // Add all markers
+  DATA.forEach(d => {
+    const m = L.marker([d.lat, d.lon], { icon: createIcon(d.jenis) })
+      .bindPopup(buildPopup(d), { maxWidth:300 })
+      .on('click', () => highlightItem(d.id));
+    clusterGroups[d.jenis].addLayer(m);
+    markerGroups[d.jenis].addLayer(m.clone ? m : m);
+    allMarkers[d.id] = m;
+  });
+
+  // Default: clusters
+  Object.values(clusterGroups).forEach(g => g.addTo(map));
+}
+
+// ── BASEMAP ────────────────────────────────────────────────────
+function setBasemap(key, el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  Object.values(baseLayers).forEach(l => map.removeLayer(l));
+  baseLayers[key].addTo(map);
+  // Push below markers
+  baseLayers[key].bringToBack();
+}
+
+// ── SIDEBAR & TABS ─────────────────────────────────────────────
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+  setTimeout(()=>map.invalidateSize(), 250);
+}
+
+function openTab(name, el) {
+  ['cari','layer','stat','info'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name ? 'block' : 'none';
+  });
+  
+  document.querySelectorAll('.stab').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+
+  if (name === 'stat') {
+    setTimeout(() => {
+      renderCharts();
+    }, 300); 
+  }
+}
+// ── FILTER CHIPS ───────────────────────────────────────────────
+function buildChips() {
+  const container = document.getElementById('filterChips');
+  container.innerHTML = '';
+  Object.entries(JENIS_CFG).forEach(([jenis, cfg]) => {
+    const count = DATA.filter(d=>d.jenis===jenis).length;
+    const div = document.createElement('div');
+    div.className = 'filter-chip';
+    div.style.cssText = `border-color:${cfg.color};color:${cfg.color};background:transparent`;
+    div.textContent = `${cfg.emoji} ${jenis} (${count})`;
+    div.onclick = () => toggleFilter(jenis, div, cfg);
+    container.appendChild(div);
+  });
+}
+
+function toggleFilter(jenis, el, cfg) {
+  if (activeFilters.has(jenis)) {
+    activeFilters.delete(jenis);
+    el.style.cssText = `border-color:${cfg.color};color:${cfg.color};background:transparent`;
+  } else {
+    activeFilters.add(jenis);
+    el.style.cssText = `border-color:${cfg.color};color:#fff;background:${cfg.color}`;
+  }
+  updateList();
+  updateMapMarkers();
+}
+
+// ── LIST RENDERING ─────────────────────────────────────────────
+function filteredData() {
+  let d = [...DATA];
+  if (activeFilters.size > 0) d = d.filter(x => activeFilters.has(x.jenis));
+  if (activeSearch) d = d.filter(x => x.nama.toLowerCase().includes(activeSearch) || x.jenis.toLowerCase().includes(activeSearch) || x.alamat.toLowerCase().includes(activeSearch));
+  return d;
+}
+
+function filterList() {
+  activeSearch = document.getElementById('searchInput').value.toLowerCase();
+  updateList();
+  updateMapMarkers();
+}
+
+function updateList(data=null, showDist=false) {
+  const items = data || filteredData();
+  document.getElementById('hasilCount').textContent = `Menampilkan ${items.length} dari ${DATA.length} fasilitas`;
+
+  const list = document.getElementById('fasilitasList');
+  list.innerHTML = '';
+  items.slice(0,50).forEach(d => {
+    const cfg = JENIS_CFG[d.jenis];
+    const el = document.createElement('div');
+    el.className = 'fasilitas-item';
+    el.innerHTML = `
+      <div class="fi-header">
+        <div class="fi-dot" style="background:${cfg.color}"></div>
+        <div class="fi-name">${d.nama}</div>
+        <div class="fi-badge" style="background:${cfg.bgLight};color:${cfg.color}">${cfg.emoji}</div>
+      </div>
+      <div class="fi-meta">
+        <span>🕐 ${d.jam}</span>
+        <span>📞 ${d.telepon}</span>
+      </div>
+      <div style="font-size:12px;color:var(--warm-500);margin-top:6px;line-height:1.4">📍 ${d.alamat}</div>
+      ${showDist && d._dist !== undefined ? `<div class="fi-dist">📏 ${d._dist.toFixed(2)} km dari lokasi Anda</div>` : ''}
+    `;
+    el.onclick = () => flyToFasilitas(d);
+    list.appendChild(el);
+  });
+}
+
+// ── MAP MARKER VISIBILITY ──────────────────────────────────────
+function updateMapMarkers() {
+  const visible = new Set(filteredData().map(d=>d.jenis));
+  Object.entries(JENIS_CFG).forEach(([jenis]) => {
+    const grp = useCluster ? clusterGroups[jenis] : markerGroups[jenis];
+    if (visible.has(jenis)) { if (!map.hasLayer(grp)) grp.addTo(map); }
+    else map.removeLayer(grp);
+  });
+}
+
+function flyToFasilitas(d) {
+  map.flyTo([d.lat, d.lon], 16, { duration: 1.2 });
+  setTimeout(() => allMarkers[d.id]?.openPopup(), 1000);
+}
+
+function highlightItem(id) {
+  // scroll to item in list (visual feedback)
+}
+
+function fitAll() {
+  const bounds = L.latLngBounds(DATA.map(d=>[d.lat,d.lon]));
+  map.fitBounds(bounds, { padding:[40,40] });
+}
+
+// ── LAYER TOGGLES (sidebar) ────────────────────────────────────
+function buildLayerToggles() {
+  const container = document.getElementById('layerToggles');
+  const legendContainer = document.getElementById('legendItems');
+  container.innerHTML = '';
+  legendContainer.innerHTML = '';
+
+  Object.entries(JENIS_CFG).forEach(([jenis, cfg]) => {
+    const count = DATA.filter(d=>d.jenis===jenis).length;
+
+    // Toggle
+    const div = document.createElement('label');
+    div.className = 'layer-toggle';
+    div.innerHTML = `
+      <input type="checkbox" checked onchange="toggleJenisLayer('${jenis}', this)"/>
+      <div class="fi-dot" style="background:${cfg.color}"></div>
+      ${cfg.emoji} ${jenis}
+      <div class="legend-count">${count}</div>
+    `;
+    container.appendChild(div);
+
+    // Legend
+    const leg = document.createElement('div');
+    leg.className = 'legend-item';
+    leg.innerHTML = `<div class="legend-dot" style="background:${cfg.color}"></div>${cfg.emoji} ${jenis}<div class="legend-count">${count}</div>`;
+    legendContainer.appendChild(leg);
+  });
+}
+
+function toggleJenisLayer(jenis, chk) {
+  const grp = useCluster ? clusterGroups[jenis] : markerGroups[jenis];
+  if (chk.checked) grp.addTo(map);
+  else map.removeLayer(grp);
+}
+
+function toggleCluster() {
+  useCluster = document.getElementById('chkCluster').checked;
+  // Remove all
+  Object.keys(JENIS_CFG).forEach(j => {
+    map.removeLayer(clusterGroups[j]);
+    map.removeLayer(markerGroups[j]);
+  });
+  // Re-add based on mode
+  Object.keys(JENIS_CFG).forEach(j => {
+    (useCluster ? clusterGroups[j] : markerGroups[j]).addTo(map);
+  });
+}
+
+function toggleHeat() {
+  showHeat = document.getElementById('chkHeat').checked;
+  if (showHeat) heatLayer.addTo(map);
+  else map.removeLayer(heatLayer);
+}
+
+function toggleGrid() {
+  const chk = document.getElementById('chkGrid').checked;
+  if (chk) {
+    L.graticule && L.graticule({ interval: 0.1 }).addTo(map);
+  }
+}
+
+// ── LBS ────────────────────────────────────────────────────────
+function detectLocation() {
+  toast("📡 Mendeteksi lokasi Anda…");
+  if (!navigator.geolocation) return toast("⚠️ Geolocation tidak didukung browser ini");
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLat = pos.coords.latitude;
+    userLon = pos.coords.longitude;
+    placeUserMarker(userLat, userLon);
+    toast("✅ Lokasi terdeteksi!");
+  }, () => {
+    // Fallback: Monas
+    userLat = -6.1751; userLon = 106.8272;
+    placeUserMarker(userLat, userLon);
+    toast("📍 Menggunakan lokasi demo: Monas, Jakarta");
+  });
+}
+
+function placeUserMarker(lat, lon) {
+  if (userMarker) map.removeLayer(userMarker);
+  userMarker = L.marker([lat, lon], { icon: userIcon(), zIndexOffset: 1000 })
+    .bindPopup('<b>📍 Lokasi Anda</b>').addTo(map);
+  map.flyTo([lat, lon], 14, { duration: 1.2 });
+}
+
+function runLBS() {
+  if (!userLat) { detectLocation(); return toast("📡 Mendeteksi lokasi dulu…"); }
+  const radius = parseFloat(document.getElementById('inRadius').value) || 5;
+  const jenis  = document.getElementById('inJenis').value;
+
+  // Remove old circle
+  if (radiusCircle) map.removeLayer(radiusCircle);
+
+  // Draw radius circle
+  radiusCircle = L.circle([userLat, userLon], {
+    radius: radius * 1000,
+    color: '#1A9EA8', weight: 2, opacity: .8,
+    fillColor: '#1A9EA8', fillOpacity: .06
+  }).addTo(map);
+
+  // Calculate distances
+  let results = DATA.map(d => ({ ...d, _dist: haversine(userLat, userLon, d.lat, d.lon) }));
+  if (jenis) results = results.filter(d => d.jenis === jenis);
+  results = results.filter(d => d._dist <= radius).sort((a,b) => a._dist - b._dist);
+
+  document.getElementById('radiusInfo').style.display = 'block';
+  document.getElementById('radiusInfo').textContent = `🔍 ${results.length} fasilitas dalam radius ${radius} km`;
+
+  if (results.length === 0) {
+    toast(`⚠️ Tidak ada fasilitas dalam radius ${radius} km`);
+    updateList([], false);
+    return;
+  }
+
+  updateList(results, true);
+  toast(`✅ Ditemukan ${results.length} fasilitas`);
+
+  // Fly to fit
+  const allPts = [[userLat, userLon], ...results.map(d=>[d.lat,d.lon])];
+  map.fitBounds(L.latLngBounds(allPts), { padding:[50,50] });
+}
+
+// ── STATISTIK & CHARTS ─────────────────────────────────────────
+function buildStatGrid() {
+  const jenisCounts = {};
+  Object.keys(JENIS_CFG).forEach(j => jenisCounts[j] = DATA.filter(d=>d.jenis===j).length);
+
+  const stats = [
+    { num: DATA.length, label: "Total Fasilitas" },
+    { num: jenisCounts["Rumah Sakit"], label: "Rumah Sakit" },
+    { num: jenisCounts["Puskesmas"], label: "Puskesmas" },
+    { num: jenisCounts["Klinik"], label: "Klinik" },
+    { num: DATA.filter(d=>d.jam==="24 Jam").length, label: "Buka 24 Jam" },
+    { num: DATA.filter(d=>d.jenis==="Rumah Sakit").reduce((s,d)=>s+d.tt,0), label: "Total Tempat Tidur" },
+  ];
+
+  const grid = document.getElementById('statGrid');
+  grid.innerHTML = stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-num">${s.num.toLocaleString('id')}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join('');
+}
+
+function renderCharts() {
+  // Distribusi per jenis
+  if (chartBar) chartBar.destroy();
+  const jenisCounts = Object.keys(JENIS_CFG).map(j => DATA.filter(d=>d.jenis===j).length);
+  chartBar = new Chart(document.getElementById('chartBar'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(JENIS_CFG).map(j => JENIS_CFG[j].emoji + ' ' + j),
+      datasets: [{ data: jenisCounts, backgroundColor: Object.values(JENIS_CFG).map(c=>c.color+'CC'), borderRadius:6, borderSkipped:false }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,grid:{color:'#f0f0f0'}},x:{grid:{display:false}}}, responsive:true, maintainAspectRatio:false }
+  });
+
+  // Jam operasional
+  if (chartJam) chartJam.destroy();
+  const jamMap = {};
+  DATA.forEach(d => { jamMap[d.jam] = (jamMap[d.jam]||0)+1; });
+  const jamSorted = Object.entries(jamMap).sort((a,b)=>b[1]-a[1]);
+  chartJam = new Chart(document.getElementById('chartJam'), {
+    type: 'doughnut',
+    data: {
+      labels: jamSorted.map(x=>x[0]),
+      datasets: [{ data: jamSorted.map(x=>x[1]), backgroundColor:['#0D3B3E','#147A82','#1A9EA8','#7AD4DA','#D4F2F4','#E07B3A'], borderWidth:2, borderColor:'#fff' }]
+    },
+    options: { plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}}, responsive:true, maintainAspectRatio:false }
+  });
+
+  // Akreditasi RS
+  if (chartAkreditasi) chartAkreditasi.destroy();
+  const akrMap = {};
+  DATA.filter(d=>d.jenis==="Rumah Sakit").forEach(d=>{ akrMap[d.akreditasi]=(akrMap[d.akreditasi]||0)+1; });
+  chartAkreditasi = new Chart(document.getElementById('chartAkreditasi'), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(akrMap),
+      datasets: [{ data:Object.values(akrMap), backgroundColor:['#16A34A','#D97706','#DC2626'], borderWidth:2, borderColor:'#fff' }]
+    },
+    options: { plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}}, responsive:true, maintainAspectRatio:false }
+  });
+}
+
+// ── INFO TAB ───────────────────────────────────────────────────
+function buildInfoTab() {
+  const teamList = document.getElementById('teamList');
+  TEAM.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = `padding:12px 14px;border-bottom:${i<TEAM.length-1?'1px solid var(--warm-100)':'none'};display:flex;align-items:center;gap:12px;transition:var(--trans)`;
+    div.onmouseenter = () => div.style.backgroundColor = 'var(--warm-50)';
+    div.onmouseleave = () => div.style.backgroundColor = 'transparent';
+    div.innerHTML = `<div style="width:36px;height:36px;background:var(--navy-100);border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--navy-800)">${t.nama[0]}</div>
+      <div><div style="font-size:13px;font-weight:600;color:var(--warm-900)">${t.nama}</div><div style="font-size:11px;color:var(--warm-500);margin-top:2px;">${t.nim}</div></div>`;
+    teamList.appendChild(div);
+  });
+
+  const techStack = document.getElementById('techStack');
+  techStack.innerHTML = TECH.map(t => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-radius:8px;border:1px solid var(--warm-200);margin-bottom:6px;font-size:12px;transition:var(--trans)">
+      <span style="font-weight:600;color:var(--warm-900)">${t.name}</span>
+      <span style="margin-left:auto;color:var(--warm-500)">${t.desc}</span>
+    </div>`).join('');
+
+  const dataSources = document.getElementById('dataSources');
+  dataSources.innerHTML = SOURCES.map(s => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-radius:8px;border:1px solid var(--warm-200);margin-bottom:6px;font-size:12px">
+      <span style="font-size:14px">${s.icon}</span>
+      <span style="font-weight:600;color:var(--warm-900)">${s.name}</span>
+    </div>`).join('');
+}
+
+// ── TOAST ──────────────────────────────────────────────────────
+function toast(msg, dur=3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── SCREENSHOT / COPY INFO ─────────────────────────────────────
+function screenshot() {
+  const center = map.getCenter();
+  const txt = `SIG Fasilitas Kesehatan — IT PLN\nCenter: ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}\nZoom: ${map.getZoom()}\nTotal fasilitas: ${DATA.length}`;
+  navigator.clipboard?.writeText(txt).then(()=>toast("📋 Info peta disalin!")).catch(()=>toast("ℹ️ "+txt));
+}
+
+// ── BOOT ───────────────────────────────────────────────────────
+function boot() {
+  initMap();
+  buildChips();
+  buildLayerToggles();
+  buildStatGrid();
+  buildInfoTab();
+  updateList();
+
+  // Dismiss loader
+  setTimeout(() => {
+    document.getElementById('loader').style.opacity = '0';
+    setTimeout(()=>document.getElementById('loader').style.display='none', 500);
+    toast("✅ Peta berhasil dimuat — " + DATA.length + " fasilitas kesehatan");
+    map.invalidateSize();
+  }, 1200);
+}
+
+window.addEventListener('load', boot);
+</script>
+</body>
+</html>
